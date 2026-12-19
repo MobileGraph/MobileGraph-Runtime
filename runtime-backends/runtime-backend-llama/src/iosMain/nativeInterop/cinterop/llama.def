@@ -1,0 +1,6 @@
+package = io.mobilegraph.runtime.backends.llama.native
+headers = llama.h
+headerFilter = llama.h
+
+compilerOpts = -Isrc/nativeMain/cpp/external/llama.cpp/include
+linkerOpts = -Lsrc/nativeMain/cpp/external/llama.cpp -lllama

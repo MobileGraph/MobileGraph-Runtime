@@ -1,0 +1,3 @@
+headers = llama.h
+package = io.mobilegraph.runtime.backends.llama.native
+headerFilter = llama.h

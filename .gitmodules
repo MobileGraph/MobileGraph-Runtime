@@ -1,0 +1,3 @@
+[submodule "runtime-backends/runtime-backend-llama-native/src/main/cpp/external/llama.cpp"]
+	path = runtime-backends/runtime-backend-llama-native/src/main/cpp/external/llama.cpp
+	url = https://github.com/ggerganov/llama.cpp

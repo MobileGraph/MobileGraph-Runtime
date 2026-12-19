@@ -1,0 +1,586 @@
+package io.mobilegraph.runtime.demo
+
+import android.app.Activity
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Environment
+import android.provider.Settings
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.*
+import io.mobilegraph.runtime.backends.llama.LlamaBackendFactory
+import io.mobilegraph.runtime.backends.mock.MockBackendFactory
+import io.mobilegraph.runtime.core.domain.RuntimeConfig
+import io.mobilegraph.runtime.models.ModelDescriptor
+import io.mobilegraph.runtime.models.ModelFormat
+import io.mobilegraph.runtime.server.RuntimeServer
+import kotlinx.coroutines.*
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.Locale
+
+/**
+ * Demo Launcher & Benchmarking Interface for MobileGraph Runtime.
+ *
+ * Scans phone storage (appFilesDir and Downloads) for .gguf models,
+ * allows model selection via Spinner, and measures TTFT (Time To First Token)
+ * and TPS (Tokens Per Second) during streaming inference.
+ */
+class MainActivity : Activity() {
+
+    private var server: RuntimeServer? = null
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    private lateinit var statusText: TextView
+    private lateinit var metricsText: TextView
+    private lateinit var modelSpinner: Spinner
+    private lateinit var pathInput: EditText
+    private lateinit var loadButton: Button
+    private lateinit var refreshButton: Button
+    private lateinit var chatContainer: LinearLayout
+    private lateinit var chatScrollView: ScrollView
+    private lateinit var messageInput: EditText
+    private lateinit var sendButton: Button
+
+    private val discoveredModels = mutableListOf<File>()
+    private var activeModelId: String = "mock-model"
+    private var isGenerating = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        checkStoragePermissions()
+        setupUI()
+        scanAvailableModels()
+        startRuntimeServer()
+    }
+
+    private fun checkStoragePermissions() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            if (!Environment.isExternalStorageManager()) {
+                try {
+                    val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
+                        data = Uri.parse("package:$packageName")
+                    }
+                    startActivity(intent)
+                } catch (e: Exception) {
+                    val intent = Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
+                    startActivity(intent)
+                }
+            }
+        }
+    }
+
+    private fun scanAvailableModels() {
+        discoveredModels.clear()
+        val modelNames = mutableListOf<String>()
+
+        val searchDirs = listOfNotNull(
+            getExternalFilesDir(null),
+            File("/sdcard/Download"),
+            File("/sdcard/Documents")
+        )
+
+        for (dir in searchDirs) {
+            if (dir.exists() && dir.isDirectory) {
+                dir.listFiles { _, name -> name.endsWith(".gguf", ignoreCase = true) }?.forEach { file ->
+                    if (!discoveredModels.any { it.absolutePath == file.absolutePath }) {
+                        discoveredModels.add(file)
+                        val sizeMb = file.length() / (1024 * 1024)
+                        modelNames.add("📦 ${file.nameWithoutExtension} (${sizeMb} MB)")
+                    }
+                }
+            }
+        }
+
+        if (discoveredModels.isEmpty()) {
+            modelNames.add("⚠️ No .gguf files found (Mock Backend active)")
+        }
+
+        val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, modelNames).apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+        modelSpinner.adapter = adapter
+
+        if (discoveredModels.isNotEmpty()) {
+            pathInput.setText(discoveredModels.first().absolutePath)
+        }
+    }
+
+    private fun startRuntimeServer() {
+        scope.launch {
+            try {
+                // Optimized for high-performance mobile chips (e.g. Snapdragon 8 Gen 3 / S21 FE)
+                val config = RuntimeConfig(
+                    host = "0.0.0.0",
+                    port = 8080,
+                    threadCount = 6, // 6 Performance Cores
+                    contextLength = 1024,
+                )
+
+                server = RuntimeServer(config) {
+                    registerBackend("mock", MockBackendFactory())
+                    registerBackend("llama", LlamaBackendFactory())
+                }
+
+                withContext(Dispatchers.IO) {
+                    server?.start(wait = false)
+                    
+                    // Register default mock model
+                    val mockDescriptor = ModelDescriptor(
+                        id = "mock-model",
+                        path = "mock://model",
+                        format = ModelFormat.GGUF,
+                        sizeBytes = 0L,
+                    )
+                    server?.registerModel(mockDescriptor)
+                    server?.loadModel("mock-model", "mock")
+                }
+
+                updateStatus("✅ Server Running on http://localhost:8080\nActive Model: mock-model (Mock Backend)")
+            } catch (e: Exception) {
+                updateStatus("❌ Server Error: ${e.message}")
+            }
+        }
+    }
+
+    private fun setupUI() {
+        val rootLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.parseColor("#F5F5F7"))
+            fitsSystemWindows = true
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            rootLayout.setOnApplyWindowInsetsListener { view, insets ->
+                val sysInsets = insets.getInsets(
+                    android.view.WindowInsets.Type.statusBars() or
+                    android.view.WindowInsets.Type.navigationBars() or
+                    android.view.WindowInsets.Type.ime()
+                )
+                view.setPadding(sysInsets.left, sysInsets.top, sysInsets.right, sysInsets.bottom)
+                insets
+            }
+        }
+
+        // Header View
+        val headerCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = createCardBackground(Color.WHITE, dp(12))
+            elevation = dp(4).toFloat()
+        }
+
+        val titleText = TextView(this).apply {
+            text = "⚡ MobileGraph LLM Runtime"
+            textSize = 18f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#1C1C1E"))
+        }
+
+        statusText = TextView(this).apply {
+            text = "Initializing server..."
+            textSize = 12f
+            setTextColor(Color.parseColor("#666666"))
+            setPadding(0, dp(2), 0, dp(4))
+        }
+
+        metricsText = TextView(this).apply {
+            text = "📊 Benchmarks: TTFT: -- ms | Speed: -- tokens/sec"
+            textSize = 12f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#007AFF"))
+            setPadding(0, 0, 0, dp(8))
+        }
+
+        // Dropdown Row
+        val spinnerRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 0, 0, dp(6))
+        }
+
+        modelSpinner = Spinner(this).apply {
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                    if (position in discoveredModels.indices) {
+                        pathInput.setText(discoveredModels[position].absolutePath)
+                    }
+                }
+                override fun onNothingSelected(parent: AdapterView<*>?) {}
+            }
+        }
+
+        refreshButton = Button(this).apply {
+            text = "🔄 Scan"
+            textSize = 11f
+            setTextColor(Color.parseColor("#007AFF"))
+            background = createCardBackground(Color.parseColor("#E5F1FF"), dp(6))
+            val params = LinearLayout.LayoutParams(dp(75), dp(36)).apply {
+                setMargins(dp(6), 0, 0, 0)
+            }
+            layoutParams = params
+            setOnClickListener { scanAvailableModels() }
+        }
+
+        spinnerRow.addView(modelSpinner)
+        spinnerRow.addView(refreshButton)
+
+        // Path Input & Load Row
+        val loaderRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
+        pathInput = EditText(this).apply {
+            hint = "Path to .gguf file"
+            textSize = 12f
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            background = createCardBackground(Color.parseColor("#F0F0F2"), dp(8))
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+
+        loadButton = Button(this).apply {
+            text = "Load Model"
+            textSize = 11f
+            setTextColor(Color.WHITE)
+            background = createCardBackground(Color.parseColor("#007AFF"), dp(8))
+            val params = LinearLayout.LayoutParams(dp(95), dp(38)).apply {
+                setMargins(dp(6), 0, 0, 0)
+            }
+            layoutParams = params
+            setOnClickListener { onLoadModelClicked() }
+        }
+
+        loaderRow.addView(pathInput)
+        loaderRow.addView(loadButton)
+
+        headerCard.addView(titleText)
+        headerCard.addView(statusText)
+        headerCard.addView(metricsText)
+        headerCard.addView(spinnerRow)
+        headerCard.addView(loaderRow)
+
+        // Chat History ScrollView
+        chatScrollView = ScrollView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            ).apply {
+                setMargins(dp(12), dp(6), dp(12), dp(6))
+            }
+            isFillViewport = true
+        }
+
+        chatContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(4), 0, dp(4))
+        }
+        chatScrollView.addView(chatContainer)
+
+        // Bottom Input Bar
+        val inputBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(8), dp(12), dp(12))
+            setBackgroundColor(Color.WHITE)
+        }
+
+        messageInput = EditText(this).apply {
+            hint = "Ask model something..."
+            textSize = 14f
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = createCardBackground(Color.parseColor("#F0F0F2"), dp(20))
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+
+        sendButton = Button(this).apply {
+            text = "Send"
+            textSize = 13f
+            setTextColor(Color.WHITE)
+            background = createCardBackground(Color.parseColor("#34C759"), dp(20))
+            val params = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                setMargins(dp(8), 0, 0, 0)
+            }
+            layoutParams = params
+            setOnClickListener { onSendClicked() }
+        }
+
+        inputBar.addView(messageInput)
+        inputBar.addView(sendButton)
+
+        rootLayout.addView(headerCard)
+        rootLayout.addView(chatScrollView)
+        rootLayout.addView(inputBar)
+
+        setContentView(rootLayout)
+
+        val appDir = getExternalFilesDir(null)?.absolutePath ?: ""
+        addMessageBubble(
+            "System",
+            "Welcome to MobileGraph Runtime!\n\n💡 Drop your .gguf models into:\n$appDir/\nor /sdcard/Download/\nthen select from the dropdown above and click 'Load Model'.",
+            false
+        )
+    }
+
+    private fun onLoadModelClicked() {
+        val path = pathInput.text.toString().trim()
+        if (path.isEmpty()) {
+            Toast.makeText(this, "Please select or enter a valid model path", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val modelFile = File(path)
+        if (!modelFile.exists() && !path.startsWith("mock://")) {
+            updateStatus("⚠️ File not found at: $path\nCheck the path or grant storage permissions.")
+            Toast.makeText(this, "File does not exist: $path", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        val modelId = modelFile.nameWithoutExtension.ifEmpty { "gemma-2-local" }
+        updateStatus("⏳ Loading model into memory: $modelId...\n(This may take a few seconds)")
+        loadButton.isEnabled = false
+
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    val descriptor = ModelDescriptor(
+                        id = modelId,
+                        path = path,
+                        format = ModelFormat.GGUF,
+                        sizeBytes = if (modelFile.exists()) modelFile.length() else 0L,
+                        displayName = modelId,
+                    )
+
+                    server?.registerModel(descriptor)
+                    server?.loadModel(modelId, "llama")
+                }
+
+                activeModelId = modelId
+                updateStatus("✅ Model Loaded: $modelId (Backend: llama.cpp GGUF)")
+                addMessageBubble("System", "Successfully loaded model: $modelId. You can now chat and measure TTFT & TPS performance!", false)
+            } catch (e: Exception) {
+                updateStatus("❌ Failed to load model: ${e.message}")
+                addMessageBubble("System", "Error loading model: ${e.message}", false)
+            } finally {
+                loadButton.isEnabled = true
+            }
+        }
+    }
+
+    private fun onSendClicked() {
+        val prompt = messageInput.text.toString().trim()
+        if (prompt.isEmpty() || isGenerating) return
+
+        messageInput.setText("")
+        isGenerating = true
+        sendButton.isEnabled = false
+
+        // Add User Bubble
+        addMessageBubble("You", prompt, true)
+
+        // Add Assistant Streaming Bubble
+        val assistantBubble = addMessageBubble("Assistant", "thinking...", false)
+
+        val startTime = System.currentTimeMillis()
+        var firstTokenTime = 0L
+        var tokenCount = 0
+
+        scope.launch {
+            var fullResponse = ""
+
+            sendChatCompletionStream(
+                prompt = prompt,
+                modelId = activeModelId,
+                onToken = { token ->
+                    val now = System.currentTimeMillis()
+                    if (tokenCount == 0) {
+                        firstTokenTime = now
+                        fullResponse = ""
+                        val ttftMs = firstTokenTime - startTime
+                        updateMetrics(ttftMs = ttftMs, tps = 0.0, tokens = 1)
+                    }
+                    tokenCount++
+                    fullResponse += token
+                    assistantBubble.text = fullResponse
+                    scrollToBottom()
+                }
+            )
+
+            val endTime = System.currentTimeMillis()
+            val totalGenTimeMs = endTime - (if (firstTokenTime > 0) firstTokenTime else startTime)
+            val tps = if (totalGenTimeMs > 0 && tokenCount > 1) {
+                ((tokenCount - 1) * 1000.0) / totalGenTimeMs
+            } else 0.0
+            val ttftMs = if (firstTokenTime > 0) firstTokenTime - startTime else 0L
+
+            updateMetrics(ttftMs = ttftMs, tps = tps, tokens = tokenCount)
+            isGenerating = false
+            sendButton.isEnabled = true
+        }
+    }
+
+    private suspend fun sendChatCompletionStream(
+        prompt: String,
+        modelId: String,
+        onToken: (String) -> Unit
+    ) = withContext(Dispatchers.IO) {
+        try {
+            val url = URL("http://127.0.0.1:8080/v1/chat/completions")
+            val conn = url.openConnection() as HttpURLConnection
+            conn.requestMethod = "POST"
+            conn.setRequestProperty("Content-Type", "application/json")
+            conn.connectTimeout = 10000
+            conn.readTimeout = 120000
+            conn.doOutput = true
+
+            val jsonPayload = """
+                {
+                  "model": "${JSONObject.quote(modelId).removeSurrounding("\"")}",
+                  "messages": [{"role": "user", "content": ${JSONObject.quote(prompt)}}],
+                  "stream": true,
+                  "temperature": 0.7,
+                  "top_p": 0.95
+                }
+            """.trimIndent()
+
+            conn.outputStream.use { os ->
+                os.write(jsonPayload.toByteArray(Charsets.UTF_8))
+            }
+
+            if (conn.responseCode == 200) {
+                conn.inputStream.bufferedReader().use { reader ->
+                    var line: String?
+                    while (reader.readLine().also { line = it } != null) {
+                        val currentLine = line ?: break
+                        if (currentLine.startsWith("data: ") && !currentLine.contains("[DONE]")) {
+                            val dataJson = currentLine.removePrefix("data: ").trim()
+                            try {
+                                val obj = JSONObject(dataJson)
+                                val choices = obj.optJSONArray("choices")
+                                if (choices != null && choices.length() > 0) {
+                                    val delta = choices.getJSONObject(0).optJSONObject("delta")
+                                    val content = delta?.optString("content") ?: ""
+                                    if (content.isNotEmpty()) {
+                                        withContext(Dispatchers.Main) {
+                                            onToken(content)
+                                        }
+                                    }
+                                }
+                            } catch (e: Exception) {
+                                // Ignore malformed streaming tokens
+                            }
+                        }
+                    }
+                }
+            } else {
+                val errorText = conn.errorStream?.bufferedReader()?.readText() ?: "HTTP ${conn.responseCode}"
+                withContext(Dispatchers.Main) {
+                    onToken("❌ Error: $errorText")
+                }
+            }
+        } catch (e: Exception) {
+            withContext(Dispatchers.Main) {
+                onToken("❌ Connection failed: ${e.message}")
+            }
+        }
+    }
+
+    private fun addMessageBubble(sender: String, text: String, isUser: Boolean): TextView {
+        val bubbleLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = if (isUser) Gravity.END else Gravity.START
+            setPadding(0, dp(4), 0, dp(4))
+        }
+
+        val senderLabel = TextView(this).apply {
+            this.text = sender
+            textSize = 10f
+            setTextColor(Color.parseColor("#8E8E93"))
+            setPadding(dp(4), 0, dp(4), dp(2))
+        }
+
+        val bubbleText = TextView(this).apply {
+            this.text = text
+            textSize = 14f
+            setTextColor(if (isUser) Color.WHITE else Color.parseColor("#1C1C1E"))
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = createCardBackground(
+                if (isUser) Color.parseColor("#007AFF") else Color.WHITE,
+                dp(16)
+            )
+            elevation = if (isUser) 0f else dp(2).toFloat()
+            maxWidth = (resources.displayMetrics.widthPixels * 0.75).toInt()
+        }
+
+        bubbleLayout.addView(senderLabel)
+        bubbleLayout.addView(bubbleText)
+        chatContainer.addView(bubbleLayout)
+        scrollToBottom()
+
+        return bubbleText
+    }
+
+    private fun scrollToBottom() {
+        chatScrollView.post {
+            chatScrollView.fullScroll(View.FOCUS_DOWN)
+        }
+    }
+
+    private fun updateStatus(msg: String) {
+        runOnUiThread {
+            statusText.text = msg
+        }
+    }
+
+    private fun updateMetrics(ttftMs: Long, tps: Double, tokens: Int) {
+        runOnUiThread {
+            metricsText.text = String.format(
+                Locale.US,
+                "📊 Metrics: TTFT: %d ms | Speed: %.1f tokens/sec (%d tokens)",
+                ttftMs,
+                tps,
+                tokens
+            )
+        }
+    }
+
+    private fun createCardBackground(color: Int, radiusDp: Int): GradientDrawable {
+        return GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(radiusDp).toFloat()
+        }
+    }
+
+    private fun dp(valDp: Int): Int {
+        return TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP,
+            valDp.toFloat(),
+            resources.displayMetrics
+        ).toInt()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        server?.stop()
+        scope.cancel()
+    }
+}
