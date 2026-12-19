@@ -130,6 +130,10 @@ class MainActivity : Activity() {
                 server = RuntimeServer(config) {
                     registerBackend("mock", MockBackendFactory())
                     registerBackend("llama", LlamaBackendFactory())
+
+                    addModelDirectory(getExternalFilesDir(null)?.absolutePath ?: "")
+                    addModelDirectory("/sdcard/Download")
+                    addModelDirectory("/sdcard/Documents")
                 }
 
                 withContext(Dispatchers.IO) {
@@ -147,10 +151,80 @@ class MainActivity : Activity() {
                 }
 
                 updateStatus("✅ Server Running on http://localhost:8080\nActive Model: mock-model (Mock Backend)")
+
+                // Fetch auto-discovered models from GET /v1/models REST endpoint
+                fetchDiscoveredModelsFromApi()
             } catch (e: Exception) {
                 updateStatus("❌ Server Error: ${e.message}")
             }
         }
+    }
+
+    /**
+     * Demonstrates Model Auto-Discovery by querying the OpenAI-compatible GET /v1/models REST endpoint!
+     */
+    private fun fetchDiscoveredModelsFromApi() {
+        scope.launch {
+            val models = withContext(Dispatchers.IO) {
+                queryModelsEndpoint()
+            }
+
+            discoveredModels.clear()
+            val dropdownNames = mutableListOf<String>()
+
+            for (modelId in models) {
+                val appDir = getExternalFilesDir(null)?.absolutePath ?: "/sdcard/Download"
+                val appFile = File(appDir, "$modelId.gguf")
+                val downloadFile = File("/sdcard/Download", "$modelId.gguf")
+                val file = if (appFile.exists()) appFile else downloadFile
+                discoveredModels.add(file)
+
+                val sizeMb = if (file.exists()) file.length() / (1024 * 1024) else 0L
+                dropdownNames.add("📦 $modelId ($sizeMb MB)")
+            }
+
+            if (discoveredModels.isEmpty()) {
+                dropdownNames.add("⚠️ No .gguf files found (Mock Backend active)")
+            }
+
+            val adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_item, dropdownNames).apply {
+                setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+            }
+            modelSpinner.adapter = adapter
+
+            if (discoveredModels.isNotEmpty()) {
+                pathInput.setText(discoveredModels.first().absolutePath)
+            }
+        }
+    }
+
+    private fun queryModelsEndpoint(): List<String> {
+        val modelIds = mutableListOf<String>()
+        try {
+            val url = URL("http://127.0.0.1:8080/v1/models")
+            val conn = url.openConnection() as HttpURLConnection
+            conn.requestMethod = "GET"
+            conn.connectTimeout = 3000
+            conn.readTimeout = 3000
+
+            if (conn.responseCode == 200) {
+                val jsonStr = conn.inputStream.bufferedReader().readText()
+                val jsonObj = JSONObject(jsonStr)
+                val dataArray = jsonObj.optJSONArray("data")
+                if (dataArray != null) {
+                    for (i in 0 until dataArray.length()) {
+                        val item = dataArray.getJSONObject(i)
+                        val id = item.optString("id")
+                        if (id.isNotEmpty() && id != "mock-model") {
+                            modelIds.add(id)
+                        }
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            // Ignore if server isn't ready
+        }
+        return modelIds
     }
 
     private fun setupUI() {
@@ -226,15 +300,15 @@ class MainActivity : Activity() {
         }
 
         refreshButton = Button(this).apply {
-            text = "🔄 Scan"
+            text = "🔄 Auto-Scan"
             textSize = 11f
             setTextColor(Color.parseColor("#007AFF"))
             background = createCardBackground(Color.parseColor("#E5F1FF"), dp(6))
-            val params = LinearLayout.LayoutParams(dp(75), dp(36)).apply {
+            val params = LinearLayout.LayoutParams(dp(95), dp(36)).apply {
                 setMargins(dp(6), 0, 0, 0)
             }
             layoutParams = params
-            setOnClickListener { scanAvailableModels() }
+            setOnClickListener { fetchDiscoveredModelsFromApi() }
         }
 
         spinnerRow.addView(modelSpinner)

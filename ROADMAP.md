@@ -17,10 +17,10 @@
 - [ ] Embeddings endpoint (`/v1/embeddings`)
 - [ ] Download manager (model downloading from HuggingFace)
 - [ ] Session management (conversation continuity)
-- [ ] File system model repository (auto-discovery)
+- [x] File system model repository (auto-discovery)
 - [ ] Model switching without restart
 - [ ] Memory monitoring and budget enforcement
-- [ ] Idle model unloading
+- [x] Idle model unloading
 - [ ] KV cache reuse
 
 ## Phase 3 — Multiple Backends

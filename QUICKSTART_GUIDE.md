@@ -1,7 +1,5 @@
 # MobileGraph Runtime — Developer Onboarding & Quick Start Guide
 
-> **Note for returning after a gap:** This document summarizes all architectural decisions, implemented code, technical discussions, core AI concepts, and critical setup instructions developed during project sessions.
-
 ---
 
 ## 📌 Executive Summary
@@ -76,6 +74,11 @@ runtime-server (Ktor CIO HTTP Server & Composition Root)
 * Converts OpenAI `List<ChatMessage>` into raw prompt formats recognized by LLMs:
   * **ChatML**: `<|im_start|>user\n...<|im_end|>\n<|im_start|>assistant\n`
   * **Llama 3**: `<|begin_of_text|><|start_header_id|>user...`
+
+### 6. Model Auto-Discovery & Reference-Counted Idle Unloader
+* **`FileSystemModelRepository`**: Auto-scans storage directories (`appFilesDir`, `Downloads`) for `.gguf` models and exposes them via `GET /v1/models`.
+* **`IdleModelUnloader`**: Uses reference counting for in-flight requests and automatically frees C++ RAM after 5 minutes of inactivity.
+* **Transparent Auto-Reloading**: Automatically re-loads idle models on demand when a new `POST /v1/chat/completions` request arrives.
 
 ---
 

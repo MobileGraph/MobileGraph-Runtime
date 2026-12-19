@@ -1,6 +1,8 @@
 package io.mobilegraph.runtime.models
 
+import io.mobilegraph.runtime.common.RuntimeLogger
 import io.mobilegraph.runtime.common.RuntimeResult
+import io.mobilegraph.runtime.common.platformLogger
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -8,11 +10,12 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * Default implementation of [ModelManager] with state tracking and concurrency control.
+ * Default implementation of [ModelManager] with state tracking, logging, and concurrency control.
  *
  * Ensures only a single model is loaded at any given time.
  */
 public open class DefaultModelManager(
+    private val logger: RuntimeLogger = platformLogger(),
     private val onLoadModel: (suspend (ModelDescriptor) -> RuntimeResult<Unit>)? = null,
     private val onUnloadModel: (suspend (ModelDescriptor) -> RuntimeResult<Unit>)? = null,
 ) : ModelManager {
@@ -26,18 +29,21 @@ public open class DefaultModelManager(
     override suspend fun loadModel(descriptor: ModelDescriptor): RuntimeResult<Unit> = mutex.withLock {
         // If already loaded the same model, return success
         if (_activeModel?.id == descriptor.id && _modelState.value is ModelState.Ready) {
+            logger.i(TAG) { "Model ${descriptor.id} is already loaded and ready" }
             return RuntimeResult.success(Unit)
         }
 
         // Unload previous model if exists
         val current = _activeModel
         if (current != null) {
+            logger.i(TAG) { "Unloading previous active model: ${current.id}" }
             _modelState.value = ModelState.Unloading(current.id)
             onUnloadModel?.invoke(current)
             _activeModel = null
             _modelState.value = ModelState.Idle
         }
 
+        logger.i(TAG) { "Loading model: ${descriptor.id} (Path: ${descriptor.path}, Size: ${descriptor.displaySize})" }
         _modelState.value = ModelState.Loading(descriptor.id)
 
         val result = onLoadModel?.invoke(descriptor) ?: RuntimeResult.success(Unit)
@@ -46,9 +52,11 @@ public open class DefaultModelManager(
             onSuccess = {
                 _activeModel = descriptor
                 _modelState.value = ModelState.Ready(descriptor.id)
+                logger.i(TAG) { "Model loaded successfully and ready for inference: ${descriptor.id}" }
                 RuntimeResult.success(Unit)
             },
             onFailure = { error ->
+                logger.e(TAG, error) { "Failed to load model: ${descriptor.id}" }
                 _modelState.value = ModelState.Error(descriptor.id, error)
                 RuntimeResult.failure(error)
             },
@@ -58,10 +66,12 @@ public open class DefaultModelManager(
     override suspend fun unloadModel(): RuntimeResult<Unit> = mutex.withLock {
         val current = _activeModel ?: return RuntimeResult.success(Unit)
 
+        logger.i(TAG) { "Unloading active model: ${current.id}" }
         _modelState.value = ModelState.Unloading(current.id)
         val result = onUnloadModel?.invoke(current) ?: RuntimeResult.success(Unit)
         _activeModel = null
         _modelState.value = ModelState.Idle
+        logger.i(TAG) { "Model unloaded successfully: ${current.id}. C++ RAM reclaimed." }
         return result
     }
 
@@ -75,5 +85,10 @@ public open class DefaultModelManager(
     public fun setActiveModel(descriptor: ModelDescriptor) {
         _activeModel = descriptor
         _modelState.value = ModelState.Ready(descriptor.id)
+        logger.i(TAG) { "Marked model active: ${descriptor.id}" }
+    }
+
+    private companion object {
+        const val TAG = "DefaultModelManager"
     }
 }

@@ -40,7 +40,7 @@ public class RuntimeServer(
     // --- Subsystems ---
     private val backendRegistry = BackendRegistry()
     private var activeBackend: InferenceBackend? = null
-    private val modelRepository: ModelRepository = InMemoryModelRepository()
+    private val modelRepository: ModelRepository = FileSystemModelRepository()
     private val modelManager: ModelManager = DefaultModelManager(
         onLoadModel = { descriptor ->
             try {
@@ -74,6 +74,7 @@ public class RuntimeServer(
 
     private val generationService: GenerationService = DefaultGenerationService(
         backendProvider = { activeBackend },
+        modelServiceProvider = { modelService },
         clock = clock,
     )
     private val embeddingService: EmbeddingService = DefaultEmbeddingService(
@@ -135,6 +136,7 @@ public class RuntimeServer(
      * Registers a model descriptor into the model repository.
      */
     public fun registerModel(descriptor: ModelDescriptor) {
+        (modelRepository as? FileSystemModelRepository)?.registerModel(descriptor)
         (modelRepository as? InMemoryModelRepository)?.registerModel(descriptor)
     }
 
