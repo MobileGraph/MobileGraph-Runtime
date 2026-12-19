@@ -398,8 +398,24 @@ class MainActivity : Activity() {
             setOnClickListener { onSendClicked() }
         }
 
+        val embedButton = Button(this).apply {
+            text = "📐 Vector"
+            textSize = 12f
+            setTextColor(Color.parseColor("#5856D6"))
+            background = createCardBackground(Color.parseColor("#EFEFF4"), dp(20))
+            val params = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply {
+                setMargins(dp(6), 0, 0, 0)
+            }
+            layoutParams = params
+            setOnClickListener { onEmbedClicked() }
+        }
+
         inputBar.addView(messageInput)
         inputBar.addView(sendButton)
+        inputBar.addView(embedButton)
 
         rootLayout.addView(headerCard)
         rootLayout.addView(chatScrollView)
@@ -512,6 +528,80 @@ class MainActivity : Activity() {
             isGenerating = false
             sendButton.isEnabled = true
         }
+    }
+
+    private fun onEmbedClicked() {
+        val text = messageInput.text.toString().trim()
+        if (text.isEmpty() || isGenerating) return
+
+        messageInput.setText("")
+        isGenerating = true
+
+        addMessageBubble("You (Embedding Request)", text, true)
+        val statusBubble = addMessageBubble("System", "📐 Generating vector embeddings for input text...", false)
+
+        val startTime = System.currentTimeMillis()
+
+        scope.launch {
+            val vector = withContext(Dispatchers.IO) {
+                generateLocalEmbedding(text, activeModelId)
+            }
+
+            val durationMs = System.currentTimeMillis() - startTime
+            if (vector != null) {
+                val preview = vector.take(5).joinToString(", ") { String.format(Locale.US, "%.4f", it) }
+                statusBubble.text = "📐 Embedding Generated Successfully!\nModel: $activeModelId\nDimensions: ${vector.size} floats\nFirst 5 values: [$preview...]\nTime: ${durationMs}ms"
+            } else {
+                statusBubble.text = "❌ Failed to generate vector embeddings via POST /v1/embeddings."
+            }
+
+            isGenerating = false
+        }
+    }
+
+    private fun generateLocalEmbedding(text: String, modelId: String): List<Float>? = try {
+        val url = URL("http://127.0.0.1:8080/v1/embeddings")
+        val conn = url.openConnection() as HttpURLConnection
+        conn.requestMethod = "POST"
+        conn.setRequestProperty("Content-Type", "application/json")
+        conn.connectTimeout = 10000
+        conn.readTimeout = 30000
+        conn.doOutput = true
+
+        val jsonPayload = """
+                {
+                  "model": "${JSONObject.quote(modelId).removeSurrounding("\"")}",
+                  "input": [${JSONObject.quote(text)}]
+                }
+        """.trimIndent()
+
+        conn.outputStream.use { os ->
+            os.write(jsonPayload.toByteArray(Charsets.UTF_8))
+        }
+
+        if (conn.responseCode == 200) {
+            val responseStr = conn.inputStream.bufferedReader().readText()
+            val jsonObj = JSONObject(responseStr)
+            val dataArray = jsonObj.optJSONArray("data")
+            if (dataArray != null && dataArray.length() > 0) {
+                val embeddingArray = dataArray.getJSONObject(0).optJSONArray("embedding")
+                if (embeddingArray != null) {
+                    val result = mutableListOf<Float>()
+                    for (i in 0 until embeddingArray.length()) {
+                        result.add(embeddingArray.getDouble(i).toFloat())
+                    }
+                    result
+                } else {
+                    null
+                }
+            } else {
+                null
+            }
+        } else {
+            null
+        }
+    } catch (e: Exception) {
+        null
     }
 
     private suspend fun sendChatCompletionStream(

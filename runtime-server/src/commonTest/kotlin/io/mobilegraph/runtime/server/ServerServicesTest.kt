@@ -1,9 +1,18 @@
 package io.mobilegraph.runtime.server
 
+import io.mobilegraph.runtime.backends.BackendConfig
+import io.mobilegraph.runtime.backends.mock.MockInferenceBackend
 import io.mobilegraph.runtime.common.SystemClock
 import io.mobilegraph.runtime.core.domain.ChatMessage
+import io.mobilegraph.runtime.core.domain.EmbeddingRequest
 import io.mobilegraph.runtime.core.domain.RuntimeConfig
-import io.mobilegraph.runtime.server.impl.*
+import io.mobilegraph.runtime.server.impl.DefaultContextManager
+import io.mobilegraph.runtime.server.impl.DefaultEmbeddingService
+import io.mobilegraph.runtime.server.impl.DefaultHealthService
+import io.mobilegraph.runtime.server.impl.DefaultMetricsCollector
+import io.mobilegraph.runtime.server.impl.DefaultRequestQueue
+import io.mobilegraph.runtime.server.impl.DefaultRuntimeManager
+import io.mobilegraph.runtime.server.impl.DefaultSessionManager
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -99,5 +108,28 @@ class ServerServicesTest {
 
         val report = healthService.health()
         assertEquals("mock-model", report.activeModel)
+    }
+
+    @Test
+    fun testEmbeddingService() = runTest {
+        val mockBackend = MockInferenceBackend()
+        mockBackend.loadModel("mock-model", BackendConfig())
+
+        val service = DefaultEmbeddingService(
+            backendProvider = { mockBackend },
+        )
+
+        val request = EmbeddingRequest(
+            model = "mock-model",
+            input = listOf("Hello world", "On-device AI"),
+        )
+
+        val result = service.embed(request)
+        assertTrue(result.isSuccess)
+
+        val response = result.getOrThrow()
+        assertEquals("mock-model", response.model)
+        assertEquals(2, response.data.size)
+        assertEquals(384, response.data[0].embedding.size)
     }
 }

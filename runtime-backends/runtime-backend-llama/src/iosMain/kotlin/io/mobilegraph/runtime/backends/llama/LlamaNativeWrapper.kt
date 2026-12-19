@@ -61,6 +61,8 @@ internal actual class LlamaNativeWrapper {
         // iOS native cancellation handle
     }
 
+    actual fun embeddings(text: String): FloatArray = FloatArray(0)
+
     @OptIn(ExperimentalForeignApi::class)
     actual fun generate(prompt: String, params: GenerationParams): String {
         val result = StringBuilder()

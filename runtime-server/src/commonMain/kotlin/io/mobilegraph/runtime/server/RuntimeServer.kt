@@ -79,6 +79,7 @@ public class RuntimeServer(
     )
     private val embeddingService: EmbeddingService = DefaultEmbeddingService(
         backendProvider = { activeBackend },
+        modelServiceProvider = { modelService },
     )
     private val runtimeManager: RuntimeManager = DefaultRuntimeManager(
         logger = logger,

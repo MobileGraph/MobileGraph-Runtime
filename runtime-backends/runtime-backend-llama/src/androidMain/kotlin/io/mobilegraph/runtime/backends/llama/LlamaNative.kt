@@ -35,4 +35,6 @@ internal class LlamaNative {
         penalty: Float,
         callback: (String) -> Unit,
     ): String
+
+    external fun nativeEmbedding(modelPointer: Long, text: String): FloatArray?
 }

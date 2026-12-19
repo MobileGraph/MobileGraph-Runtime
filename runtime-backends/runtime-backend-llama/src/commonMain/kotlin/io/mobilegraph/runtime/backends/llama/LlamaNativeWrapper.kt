@@ -24,5 +24,7 @@ internal expect class LlamaNativeWrapper() {
         params: GenerationParams,
     ): Flow<String>
 
+    fun embeddings(text: String): FloatArray
+
     fun cancel()
 }

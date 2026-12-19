@@ -14,7 +14,7 @@
 
 ## Phase 2 — Core Features
 
-- [ ] Embeddings endpoint (`/v1/embeddings`)
+- [x] Embeddings endpoint (`/v1/embeddings`)
 - [ ] Download manager (model downloading from HuggingFace)
 - [ ] Session management (conversation continuity)
 - [x] File system model repository (auto-discovery)

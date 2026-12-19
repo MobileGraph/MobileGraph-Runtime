@@ -69,6 +69,11 @@ internal actual class LlamaNativeWrapper {
         isCancelled = true
     }
 
+    actual fun embeddings(text: String): FloatArray {
+        if (modelPointer == 0L) return FloatArray(0)
+        return native.nativeEmbedding(modelPointer, text) ?: FloatArray(0)
+    }
+
     actual fun generateStream(
         prompt: String,
         params: GenerationParams,

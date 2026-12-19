@@ -1,6 +1,7 @@
 #include <jni.h>
 #include <string>
 #include <vector>
+#include <cmath>
 #include <unistd.h>
 #include <fcntl.h>
 #include <cerrno>
@@ -80,6 +81,7 @@ Java_io_mobilegraph_runtime_backends_llama_LlamaNative_nativeLoadModel(
     ctx_params.n_ctx = context_size;
     ctx_params.n_threads = threads;
     ctx_params.n_threads_batch = threads;
+    ctx_params.embeddings = true; // Enable embedding outputs on context
 
     llama_context * ctx = llama_init_from_model(model, ctx_params);
     if (!ctx) {
@@ -144,6 +146,7 @@ Java_io_mobilegraph_runtime_backends_llama_LlamaNative_nativeLoadModelFd(
     ctx_params.n_ctx = context_size;
     ctx_params.n_threads = threads;
     ctx_params.n_threads_batch = threads;
+    ctx_params.embeddings = true; // Enable embedding outputs on context
 
     llama_context * ctx = llama_init_from_model(model, ctx_params);
     if (!ctx) {
@@ -247,4 +250,93 @@ Java_io_mobilegraph_runtime_backends_llama_LlamaNative_nativeGenerate(
     llama_sampler_free(smpl);
     env->ReleaseStringUTFChars(prompt, c_prompt);
     return env->NewStringUTF(result.c_str());
+}
+
+extern "C"
+JNIEXPORT jfloatArray JNICALL
+Java_io_mobilegraph_runtime_backends_llama_LlamaNative_nativeEmbedding(
+        JNIEnv *env, jobject thiz, jlong model_pointer, jstring text) {
+
+    LlamaSession* session = reinterpret_cast<LlamaSession*>(model_pointer);
+    if (!session || !session->ctx || !session->model) {
+        LOGE("nativeEmbedding: session, context, or model is null");
+        return nullptr;
+    }
+
+    const char *c_text = env->GetStringUTFChars(text, nullptr);
+    int32_t text_len = strlen(c_text);
+
+    // 1. Tokenize input text
+    std::vector<llama_token> tokens_list(text_len + 1);
+    int32_t n_tokens = llama_tokenize(session->vocab, c_text, text_len, tokens_list.data(), tokens_list.size(), true, true);
+    if (n_tokens < 0) {
+        tokens_list.resize(-n_tokens);
+        n_tokens = llama_tokenize(session->vocab, c_text, text_len, tokens_list.data(), tokens_list.size(), true, true);
+    }
+    tokens_list.resize(n_tokens);
+
+    env->ReleaseStringUTFChars(text, c_text);
+    if (n_tokens == 0) {
+        LOGE("nativeEmbedding: tokenization resulted in 0 tokens");
+        return nullptr;
+    }
+
+    // 2. Enable embeddings mode on context
+    llama_set_embeddings(session->ctx, true);
+
+    // 3. Prepare batch with logits flag set on last token
+    llama_batch batch = llama_batch_get_one(tokens_list.data(), tokens_list.size());
+    std::vector<int8_t> logits(n_tokens, 0);
+    logits[n_tokens - 1] = 1;
+    batch.logits = logits.data();
+
+    // 4. Decode text tokens
+    int decode_res = llama_decode(session->ctx, batch);
+    if (decode_res != 0) {
+        LOGE("nativeEmbedding: llama_decode failed with code %d", decode_res);
+        return nullptr;
+    }
+
+    // 5. Check pooling type and extract embedding vector
+    enum llama_pooling_type pooling = llama_pooling_type(session->ctx);
+    int32_t n_embd = llama_model_n_embd(session->model);
+    LOGI("nativeEmbedding: n_tokens=%d, n_embd=%d, pooling_type=%d", n_tokens, n_embd, (int)pooling);
+
+    const float * embd = nullptr;
+    if (pooling != LLAMA_POOLING_TYPE_NONE && pooling != LLAMA_POOLING_TYPE_UNSPECIFIED) {
+        embd = llama_get_embeddings_seq(session->ctx, 0);
+    }
+
+    if (!embd) {
+        embd = llama_get_embeddings_ith(session->ctx, -1);
+    }
+
+    if (!embd) {
+        embd = llama_get_embeddings(session->ctx);
+    }
+
+    if (!embd) {
+        LOGE("nativeEmbedding: Failed to extract embedding vector (embd is null)");
+        return nullptr;
+    }
+
+    // Debug check non-zero values
+    int non_zero_count = 0;
+    float sum_sq = 0.0f;
+    for (int i = 0; i < n_embd; ++i) {
+        if (embd[i] != 0.0f) non_zero_count++;
+        sum_sq += embd[i] * embd[i];
+    }
+
+    LOGI("nativeEmbedding: Extracted %d float values (non-zero: %d/%d, L2 norm: %.4f). Sample: [%.4f, %.4f, %.4f]",
+         n_embd, non_zero_count, n_embd, sqrtf(sum_sq),
+         n_embd > 0 ? embd[0] : 0.0f,
+         n_embd > 1 ? embd[1] : 0.0f,
+         n_embd > 2 ? embd[2] : 0.0f);
+
+    // 6. Copy to Java float array
+    jfloatArray result = env->NewFloatArray(n_embd);
+    env->SetFloatArrayRegion(result, 0, n_embd, reinterpret_cast<const jfloat*>(embd));
+
+    return result;
 }

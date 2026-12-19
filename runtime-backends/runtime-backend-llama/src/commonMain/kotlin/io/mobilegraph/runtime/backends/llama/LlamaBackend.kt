@@ -30,6 +30,7 @@ public class LlamaBackend(
         capabilities = setOf(
             BackendCapability.CHAT_COMPLETION,
             BackendCapability.STREAMING,
+            BackendCapability.EMBEDDING,
         ),
     )
 
@@ -97,7 +98,13 @@ public class LlamaBackend(
         logger.i(TAG) { "Streaming token generation finished" }
     }
 
-    override suspend fun embeddings(texts: List<String>): List<FloatArray> = throw RuntimeException.UnsupportedCapability("embeddings")
+    override suspend fun embeddings(texts: List<String>): List<FloatArray> {
+        if (!isLoaded) throw RuntimeException.NoModelLoaded()
+        logger.i(TAG) { "Extracting vector embeddings for ${texts.size} text inputs" }
+        return texts.map { text ->
+            nativeWrapper.embeddings(text)
+        }
+    }
 
     override suspend fun cancel() {
         logger.i(TAG) { "Cancelling in-progress generation" }
