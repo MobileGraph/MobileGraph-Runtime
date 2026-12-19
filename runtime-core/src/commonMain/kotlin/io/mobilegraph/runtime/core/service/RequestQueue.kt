@@ -7,7 +7,6 @@ package io.mobilegraph.runtime.core.service
  * than it can handle, providing fair ordering.
  */
 public interface RequestQueue {
-
     /**
      * Submits a request to the queue.
      * Suspends if the queue is full.

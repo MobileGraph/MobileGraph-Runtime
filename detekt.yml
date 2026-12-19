@@ -1,0 +1,45 @@
+build:
+  maxIssues: 50
+  excludeCorrectable: true
+
+formatting:
+  active: false
+
+complexity:
+  TooManyFunctions:
+    active: false
+  LargeClass:
+    active: false
+  LongMethod:
+    active: false
+  ComplexMethod:
+    active: false
+
+exceptions:
+  TooGenericExceptionCaught:
+    active: false
+  SwallowedException:
+    active: false
+
+naming:
+  PackageNaming:
+    active: false
+  FunctionNaming:
+    active: true
+    ignoreAnnotated: ['Test']
+  VariableNaming:
+    active: false
+
+style:
+  WildcardImport:
+    active: false
+  MagicNumber:
+    active: false
+  MaxLineLength:
+    active: false
+  UnusedPrivateMember:
+    active: false
+  UnusedPrivateProperty:
+    active: false
+  ForbiddenComment:
+    active: false

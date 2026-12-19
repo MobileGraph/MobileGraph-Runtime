@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.Flow
  * Initially stubbed to define the contract.
  */
 public interface DownloadManager {
-
     /**
      * Downloads a model from the given URL.
      *
@@ -17,7 +16,10 @@ public interface DownloadManager {
      * @param destinationPath where to save the model file
      * @return a flow of download progress (0.0 to 1.0)
      */
-    public fun download(url: String, destinationPath: String): Flow<DownloadProgress>
+    public fun download(
+        url: String,
+        destinationPath: String,
+    ): Flow<DownloadProgress>
 
     /**
      * Cancels an in-progress download.

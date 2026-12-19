@@ -8,7 +8,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ModelManagerAndRepositoryTest {
-
     @Test
     fun testDefaultModelManagerLifecycle() = runTest {
         val manager = DefaultModelManager()
@@ -17,12 +16,13 @@ class ModelManagerAndRepositoryTest {
         assertFalse(manager.isModelReady())
         assertNull(manager.activeModel())
 
-        val model1 = ModelDescriptor(
-            id = "model-1",
-            path = "/models/model1.gguf",
-            format = ModelFormat.GGUF,
-            sizeBytes = 1024L * 1024L * 1024L,
-        )
+        val model1 =
+            ModelDescriptor(
+                id = "model-1",
+                path = "/models/model1.gguf",
+                format = ModelFormat.GGUF,
+                sizeBytes = 1024L * 1024L * 1024L,
+            )
 
         val loadResult = manager.loadModel(model1)
         assertTrue(loadResult.isSuccess)
@@ -43,12 +43,13 @@ class ModelManagerAndRepositoryTest {
         repo.addSearchDirectory("/models")
         assertEquals(listOf("/models"), repo.searchDirectories())
 
-        val desc = ModelDescriptor(
-            id = "test-model",
-            path = "/models/test.gguf",
-            format = ModelFormat.GGUF,
-            sizeBytes = 2048L,
-        )
+        val desc =
+            ModelDescriptor(
+                id = "test-model",
+                path = "/models/test.gguf",
+                format = ModelFormat.GGUF,
+                sizeBytes = 2048L,
+            )
 
         repo.registerModel(desc)
         assertEquals(1, repo.discoverModels().size)

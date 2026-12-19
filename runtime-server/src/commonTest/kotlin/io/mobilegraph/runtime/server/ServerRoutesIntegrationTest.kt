@@ -9,8 +9,6 @@ import io.mobilegraph.runtime.core.domain.ChatCompletionRequest
 import io.mobilegraph.runtime.core.domain.ChatMessage
 import io.mobilegraph.runtime.core.domain.EmbeddingRequest
 import io.mobilegraph.runtime.core.domain.RuntimeConfig
-import io.mobilegraph.runtime.models.ModelDescriptor
-import io.mobilegraph.runtime.models.ModelFormat
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,7 +16,10 @@ import kotlin.test.assertTrue
 
 class ServerRoutesIntegrationTest {
 
-    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
 
     @Test
     fun testServerRoutesEndToEnd() = testApplication {

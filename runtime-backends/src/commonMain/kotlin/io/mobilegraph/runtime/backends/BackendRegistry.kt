@@ -10,7 +10,6 @@ import io.mobilegraph.runtime.common.RuntimeException
  * where new backends can be added without modifying existing code.
  */
 public class BackendRegistry {
-
     private val backends = mutableMapOf<String, BackendFactory>()
 
     /**
@@ -20,7 +19,10 @@ public class BackendRegistry {
      * @param factory the factory that creates backend instances
      * @throws IllegalStateException if a backend with this name is already registered
      */
-    public fun register(name: String, factory: BackendFactory) {
+    public fun register(
+        name: String,
+        factory: BackendFactory,
+    ) {
         require(!backends.containsKey(name)) {
             "Backend already registered: $name"
         }
@@ -35,8 +37,9 @@ public class BackendRegistry {
      * @throws RuntimeException.BackendNotAvailable if no backend is registered with this name
      */
     public fun create(name: String): InferenceBackend {
-        val factory = backends[name]
-            ?: throw RuntimeException.BackendNotAvailable(name)
+        val factory =
+            backends[name]
+                ?: throw RuntimeException.BackendNotAvailable(name)
         return factory.create()
     }
 

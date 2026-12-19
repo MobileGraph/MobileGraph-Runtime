@@ -7,7 +7,6 @@ package io.mobilegraph.runtime.backends
  * Factories are registered with [BackendRegistry].
  */
 public interface BackendFactory {
-
     /**
      * Creates a new backend instance.
      */

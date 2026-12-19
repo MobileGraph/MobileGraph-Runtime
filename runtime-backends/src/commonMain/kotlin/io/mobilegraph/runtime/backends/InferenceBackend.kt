@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.Flow
  * @see BackendRegistry for discovering available backends
  */
 public interface InferenceBackend {
-
     /**
      * Returns metadata about this backend.
      */
@@ -33,7 +32,10 @@ public interface InferenceBackend {
      * @param config backend-specific configuration
      * @throws io.mobilegraph.runtime.common.RuntimeException.ModelLoadFailed on failure
      */
-    public suspend fun loadModel(modelPath: String, config: BackendConfig = BackendConfig())
+    public suspend fun loadModel(
+        modelPath: String,
+        config: BackendConfig = BackendConfig(),
+    )
 
     /**
      * Unloads the currently loaded model and frees resources.

@@ -7,9 +7,24 @@ internal class LlamaNative {
         }
     }
 
-    external fun nativeLoadModel(modelPath: String, contextSize: Int, threads: Int, useGpu: Boolean, gpuLayers: Int): Long
-    external fun nativeLoadModelFd(fd: Int, contextSize: Int, threads: Int, useGpu: Boolean, gpuLayers: Int): Long
+    external fun nativeLoadModel(
+        modelPath: String,
+        contextSize: Int,
+        threads: Int,
+        useGpu: Boolean,
+        gpuLayers: Int,
+    ): Long
+
+    external fun nativeLoadModelFd(
+        fd: Int,
+        contextSize: Int,
+        threads: Int,
+        useGpu: Boolean,
+        gpuLayers: Int,
+    ): Long
+
     external fun nativeUnloadModel(modelPointer: Long)
+
     external fun nativeGenerate(
         modelPointer: Long,
         prompt: String,
@@ -18,6 +33,6 @@ internal class LlamaNative {
         topK: Int,
         topP: Float,
         penalty: Float,
-        callback: (String) -> Unit
+        callback: (String) -> Unit,
     ): String
 }

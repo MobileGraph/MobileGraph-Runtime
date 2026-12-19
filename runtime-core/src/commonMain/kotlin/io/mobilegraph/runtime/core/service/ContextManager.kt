@@ -9,7 +9,6 @@ import io.mobilegraph.runtime.core.domain.ChatMessage
  * maximum context length, applying truncation strategies when needed.
  */
 public interface ContextManager {
-
     /**
      * Trims the message list to fit within the given context length.
      *

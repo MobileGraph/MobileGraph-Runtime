@@ -8,7 +8,6 @@ import platform.Foundation.NSLog
 public class IOSLogger(
     override val minLevel: LogLevel = LogLevel.DEBUG,
 ) : RuntimeLogger {
-
     override fun log(
         tag: String,
         level: LogLevel,

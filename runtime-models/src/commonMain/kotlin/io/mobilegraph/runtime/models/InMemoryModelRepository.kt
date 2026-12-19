@@ -7,7 +7,6 @@ import kotlinx.coroutines.sync.withLock
  * In-memory implementation of [ModelRepository] for registering and discovering models.
  */
 public open class InMemoryModelRepository : ModelRepository {
-
     private val mutex = Mutex()
     private val directories = mutableListOf<String>()
     private val models = mutableMapOf<String, ModelDescriptor>()

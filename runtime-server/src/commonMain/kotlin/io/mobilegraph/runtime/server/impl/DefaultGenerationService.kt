@@ -3,11 +3,11 @@ package io.mobilegraph.runtime.server.impl
 import io.mobilegraph.runtime.backends.GenerationResult
 import io.mobilegraph.runtime.backends.GenerationToken
 import io.mobilegraph.runtime.backends.InferenceBackend
+import io.mobilegraph.runtime.common.RuntimeClock
 import io.mobilegraph.runtime.common.RuntimeException
 import io.mobilegraph.runtime.common.RuntimeResult
-import io.mobilegraph.runtime.common.generateUUID
-import io.mobilegraph.runtime.common.RuntimeClock
 import io.mobilegraph.runtime.common.epochSeconds
+import io.mobilegraph.runtime.common.generateUUID
 import io.mobilegraph.runtime.core.domain.*
 import io.mobilegraph.runtime.core.service.GenerationService
 import kotlinx.coroutines.flow.Flow
@@ -50,7 +50,7 @@ internal class DefaultGenerationService(
                             content = result.text,
                         ),
                         finishReason = "stop",
-                    )
+                    ),
                 ),
                 usage = Usage(
                     promptTokens = result.promptTokens,
@@ -64,7 +64,7 @@ internal class DefaultGenerationService(
             RuntimeResult.failure(e)
         } catch (e: Exception) {
             RuntimeResult.failure(
-                RuntimeException.InferenceError(cause = e, message = e.message ?: "Generation failed")
+                RuntimeException.InferenceError(cause = e, message = e.message ?: "Generation failed"),
             )
         }
     }
@@ -97,7 +97,7 @@ internal class DefaultGenerationService(
                             content = token.text,
                         ),
                         finishReason = if (token.isLast) (token.finishReason ?: "stop") else null,
-                    )
+                    ),
                 ),
             )
             isFirstChunk = false

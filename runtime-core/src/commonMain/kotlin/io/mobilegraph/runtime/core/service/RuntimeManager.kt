@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.StateFlow
  * of all runtime subsystems.
  */
 public interface RuntimeManager {
-
     /**
      * The current runtime state as an observable flow.
      */
@@ -44,14 +43,19 @@ public interface RuntimeManager {
 public enum class RuntimeState {
     /** The runtime has not been started. */
     CREATED,
+
     /** The runtime is initializing. */
     STARTING,
+
     /** The runtime is fully operational. */
     RUNNING,
+
     /** The runtime is shutting down. */
     STOPPING,
+
     /** The runtime has been stopped. */
     STOPPED,
+
     /** The runtime encountered a fatal error. */
     ERROR,
 }

@@ -18,8 +18,7 @@ internal class DefaultSessionManager : SessionManager {
         return id
     }
 
-    override suspend fun hasSession(sessionId: String): Boolean =
-        mutex.withLock { sessions.contains(sessionId) }
+    override suspend fun hasSession(sessionId: String): Boolean = mutex.withLock { sessions.contains(sessionId) }
 
     override suspend fun destroySession(sessionId: String) {
         mutex.withLock { sessions.remove(sessionId) }
@@ -29,6 +28,5 @@ internal class DefaultSessionManager : SessionManager {
         mutex.withLock { sessions.clear() }
     }
 
-    override suspend fun sessionCount(): Int =
-        mutex.withLock { sessions.size }
+    override suspend fun sessionCount(): Int = mutex.withLock { sessions.size }
 }

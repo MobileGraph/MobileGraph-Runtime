@@ -10,7 +10,6 @@ import kotlinx.datetime.Instant
  * Tests can inject a fixed or advancing clock.
  */
 public interface RuntimeClock {
-
     /**
      * Returns the current instant.
      */

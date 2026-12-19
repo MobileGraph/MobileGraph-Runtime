@@ -8,7 +8,6 @@ package io.mobilegraph.runtime.core.service
  * the full message history.
  */
 public interface SessionManager {
-
     /**
      * Creates a new session and returns its ID.
      */

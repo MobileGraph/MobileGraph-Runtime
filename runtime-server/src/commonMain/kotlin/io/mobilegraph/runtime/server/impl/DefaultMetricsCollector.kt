@@ -15,7 +15,10 @@ internal class DefaultMetricsCollector(
     private var totalTokens: Long = 0
     private var totalLatencyMs: Long = 0
 
-    override fun recordRequest(durationMs: Long, tokenCount: Int) {
+    override fun recordRequest(
+        durationMs: Long,
+        tokenCount: Int,
+    ) {
         totalRequests++
         totalTokens += tokenCount
         totalLatencyMs += durationMs

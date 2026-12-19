@@ -1,6 +1,5 @@
 package io.mobilegraph.runtime.server.impl
 
-import io.mobilegraph.runtime.common.RuntimeClock
 import io.mobilegraph.runtime.common.RuntimeLogger
 import io.mobilegraph.runtime.core.domain.RuntimeConfig
 import io.mobilegraph.runtime.core.service.RuntimeManager

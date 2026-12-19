@@ -10,11 +10,11 @@ import kotlinx.serialization.json.Json
  * "data: " and terminated with a double newline.
  */
 public object SSEFormatter {
-
-    private val json = Json {
-        encodeDefaults = true
-        ignoreUnknownKeys = true
-    }
+    private val json =
+        Json {
+            encodeDefaults = true
+            ignoreUnknownKeys = true
+        }
 
     /**
      * Formats a [ChatCompletionChunk] as an SSE data line.
@@ -31,7 +31,5 @@ public object SSEFormatter {
      *
      * @return "data: [DONE]\n\n"
      */
-    public fun formatDone(): String {
-        return "${ApiConstants.SSE_DONE}\n\n"
-    }
+    public fun formatDone(): String = "${ApiConstants.SSE_DONE}\n\n"
 }

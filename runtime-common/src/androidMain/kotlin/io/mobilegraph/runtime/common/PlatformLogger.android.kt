@@ -8,7 +8,6 @@ import android.util.Log
 public class AndroidLogger(
     override val minLevel: LogLevel = LogLevel.DEBUG,
 ) : RuntimeLogger {
-
     override fun log(
         tag: String,
         level: LogLevel,

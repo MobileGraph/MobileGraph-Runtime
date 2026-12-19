@@ -2,12 +2,10 @@ package io.mobilegraph.runtime.common
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class RuntimeExceptionTest {
-
     @Test
     fun testModelNotFoundException() {
         val ex = RuntimeException.ModelNotFound("llama-3-8b")
@@ -25,10 +23,11 @@ class RuntimeExceptionTest {
 
     @Test
     fun testInsufficientMemoryException() {
-        val ex = RuntimeException.InsufficientMemory(
-            requiredBytes = 4L * 1024 * 1024 * 1024,
-            availableBytes = 2L * 1024 * 1024 * 1024,
-        )
+        val ex =
+            RuntimeException.InsufficientMemory(
+                requiredBytes = 4L * 1024 * 1024 * 1024,
+                availableBytes = 2L * 1024 * 1024 * 1024,
+            )
         assertEquals(4L * 1024 * 1024 * 1024, ex.requiredBytes)
         assertEquals(2L * 1024 * 1024 * 1024, ex.availableBytes)
         assertTrue(ex.message.contains("4.00 GB"))

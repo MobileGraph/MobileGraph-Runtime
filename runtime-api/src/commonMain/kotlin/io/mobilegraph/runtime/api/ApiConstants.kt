@@ -4,7 +4,6 @@ package io.mobilegraph.runtime.api
  * Constants for the OpenAI-compatible API.
  */
 public object ApiConstants {
-
     /** API version prefix for all routes. */
     public const val API_PREFIX: String = "/v1"
 

@@ -6,7 +6,6 @@ import io.mobilegraph.runtime.common.ByteSize
  * Monitors device memory and enforces memory budgets.
  */
 public interface MemoryManager {
-
     /**
      * Returns the total available device memory.
      */

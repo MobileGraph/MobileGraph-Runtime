@@ -7,11 +7,13 @@ package io.mobilegraph.runtime.core.service
  * operational metrics for monitoring and debugging.
  */
 public interface MetricsCollector {
-
     /**
      * Records a completed request with its duration.
      */
-    public fun recordRequest(durationMs: Long, tokenCount: Int)
+    public fun recordRequest(
+        durationMs: Long,
+        tokenCount: Int,
+    )
 
     /**
      * Records a failed request.

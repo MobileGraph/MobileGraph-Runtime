@@ -99,7 +99,7 @@ public class MockInferenceBackend(
                     text = text,
                     isLast = isLast,
                     finishReason = if (isLast) "stop" else null,
-                )
+                ),
             )
 
             delay(tokenDelayMs)
@@ -122,13 +122,11 @@ public class MockInferenceBackend(
         cancelled = true
     }
 
-    override fun health(): BackendHealth {
-        return BackendHealth(
-            isHealthy = true,
-            modelLoaded = modelLoaded,
-            loadedModelId = loadedModelPath,
-        )
-    }
+    override fun health(): BackendHealth = BackendHealth(
+        isHealthy = true,
+        modelLoaded = modelLoaded,
+        loadedModelId = loadedModelPath,
+    )
 
     private fun buildResponse(messages: List<ChatMessage>): String {
         val lastUserMessage = messages.lastOrNull { it.role == ChatMessage.Role.USER }

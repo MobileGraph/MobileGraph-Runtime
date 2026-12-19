@@ -11,16 +11,22 @@ public enum class ModelFormat(
 ) {
     /** GGUF format used by llama.cpp. */
     GGUF("gguf", "GGUF (llama.cpp)"),
+
     /** MediaPipe TFLite format. */
     MEDIAPIPE("tflite", "MediaPipe"),
+
     /** ONNX Runtime format. */
     ONNX("onnx", "ONNX"),
+
     /** ExecuTorch format. */
     EXECUTORCH("pte", "ExecuTorch"),
+
     /** MLX format (Apple Silicon). */
     MLX("mlx", "MLX"),
+
     /** Unknown/unrecognized format. */
-    UNKNOWN("", "Unknown");
+    UNKNOWN("", "Unknown"),
+    ;
 
     public companion object {
         /**

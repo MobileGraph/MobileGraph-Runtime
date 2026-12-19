@@ -9,26 +9,28 @@ import kotlinx.coroutines.flow.flow
 internal actual class LlamaNativeWrapper {
     @OptIn(ExperimentalForeignApi::class)
     private var model: CPointer<llama_model>? = null
+
     @OptIn(ExperimentalForeignApi::class)
     private var ctx: CPointer<llama_context>? = null
+
     @OptIn(ExperimentalForeignApi::class)
     private var vocab: CPointer<llama_vocab>? = null
 
     @OptIn(ExperimentalForeignApi::class)
     actual fun loadModel(modelPath: String, contextSize: Int, threads: Int, useGpu: Boolean, gpuLayers: Int): Boolean {
         llama_backend_init()
-        
+
         val modelParams = llama_model_default_params()
         if (useGpu) {
             modelParams.useContents {
                 this.n_gpu_layers = gpu_layers
             }
         }
-        
+
         model = llama_model_load_from_file(modelPath, modelParams.readValue())
-        
+
         if (model == null) return false
-        
+
         val ctxParams = nativeHeap.alloc<llama_context_params>().apply {
             llama_context_default_params().useContents {
                 this@apply.n_ctx = contextSize.toUInt()
@@ -36,12 +38,12 @@ internal actual class LlamaNativeWrapper {
                 this@apply.n_threads_batch = threads.toUInt()
             }
         }
-        
+
         ctx = llama_init_from_model(model, ctxParams.readValue())
         vocab = llama_model_get_vocab(model)
-        
+
         nativeHeap.free(ctxParams)
-        
+
         return ctx != null
     }
 
@@ -94,7 +96,7 @@ internal actual class LlamaNativeWrapper {
                 val singleToken = alloc<llama_token_variable>().apply { value = currToken }
                 batch = llama_batch_get_one(singleToken.ptr, 1)
                 if (llama_decode(ctx, batch.readValue()) != 0) break
-                
+
                 currToken = llama_sampler_sample(smpl, ctx, -1)
             }
             llama_sampler_free(smpl)
@@ -140,7 +142,7 @@ internal actual class LlamaNativeWrapper {
                 val singleToken = alloc<llama_token_variable>().apply { value = currToken }
                 batch = llama_batch_get_one(singleToken.ptr, 1)
                 if (llama_decode(ctx, batch.readValue()) != 0) break
-                
+
                 currToken = llama_sampler_sample(smpl, ctx, -1)
             }
             llama_sampler_free(smpl)

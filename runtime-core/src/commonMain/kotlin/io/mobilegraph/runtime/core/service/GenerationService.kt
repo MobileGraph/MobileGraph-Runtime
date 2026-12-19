@@ -13,16 +13,13 @@ import kotlinx.coroutines.flow.Flow
  * both streaming and non-streaming generation.
  */
 public interface GenerationService {
-
     /**
      * Generates a complete chat completion response.
      *
      * @param request the chat completion request
      * @return the completion response or an error
      */
-    public suspend fun complete(
-        request: ChatCompletionRequest,
-    ): RuntimeResult<ChatCompletionResponse>
+    public suspend fun complete(request: ChatCompletionRequest): RuntimeResult<ChatCompletionResponse>
 
     /**
      * Generates a streaming chat completion response.
@@ -34,9 +31,7 @@ public interface GenerationService {
      * @param request the chat completion request (stream=true expected)
      * @return a flow of completion chunks
      */
-    public fun completeStream(
-        request: ChatCompletionRequest,
-    ): Flow<ChatCompletionChunk>
+    public fun completeStream(request: ChatCompletionRequest): Flow<ChatCompletionChunk>
 
     /**
      * Cancels an in-progress generation by request ID.

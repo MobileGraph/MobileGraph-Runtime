@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.StateFlow
  * Only one model may be active at a time.
  */
 public interface ModelManager {
-
     /**
      * Observable state of the currently managed model.
      */

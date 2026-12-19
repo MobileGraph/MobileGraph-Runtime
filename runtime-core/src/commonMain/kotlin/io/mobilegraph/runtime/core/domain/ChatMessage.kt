@@ -23,9 +23,16 @@ public data class ChatMessage(
      */
     @Serializable
     public enum class Role {
-        @SerialName("system") SYSTEM,
-        @SerialName("user") USER,
-        @SerialName("assistant") ASSISTANT,
-        @SerialName("tool") TOOL,
+        @SerialName("system")
+        SYSTEM,
+
+        @SerialName("user")
+        USER,
+
+        @SerialName("assistant")
+        ASSISTANT,
+
+        @SerialName("tool")
+        TOOL,
     }
 }

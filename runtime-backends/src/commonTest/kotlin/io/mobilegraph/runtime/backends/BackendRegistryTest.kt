@@ -8,11 +8,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class BackendRegistryTest {
-
     private class TestBackendFactory : BackendFactory {
-        override fun create(): InferenceBackend {
-            throw NotImplementedError("Test factory")
-        }
+        override fun create(): InferenceBackend = throw NotImplementedError("Test factory")
     }
 
     @Test

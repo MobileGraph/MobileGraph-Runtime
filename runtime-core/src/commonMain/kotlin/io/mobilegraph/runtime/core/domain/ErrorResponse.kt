@@ -1,6 +1,5 @@
 package io.mobilegraph.runtime.core.domain
 
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
@@ -23,40 +22,43 @@ public data class ErrorResponse(
     )
 
     public companion object {
-        public fun invalidRequest(message: String, param: String? = null): ErrorResponse =
-            ErrorResponse(
-                error = ErrorBody(
-                    message = message,
-                    type = "invalid_request_error",
-                    param = param,
-                )
-            )
+        public fun invalidRequest(
+            message: String,
+            param: String? = null,
+        ): ErrorResponse = ErrorResponse(
+            error =
+            ErrorBody(
+                message = message,
+                type = "invalid_request_error",
+                param = param,
+            ),
+        )
 
-        public fun serverError(message: String): ErrorResponse =
-            ErrorResponse(
-                error = ErrorBody(
-                    message = message,
-                    type = "server_error",
-                )
-            )
+        public fun serverError(message: String): ErrorResponse = ErrorResponse(
+            error =
+            ErrorBody(
+                message = message,
+                type = "server_error",
+            ),
+        )
 
-        public fun modelNotFound(modelId: String): ErrorResponse =
-            ErrorResponse(
-                error = ErrorBody(
-                    message = "The model '$modelId' does not exist",
-                    type = "invalid_request_error",
-                    param = "model",
-                    code = "model_not_found",
-                )
-            )
+        public fun modelNotFound(modelId: String): ErrorResponse = ErrorResponse(
+            error =
+            ErrorBody(
+                message = "The model '$modelId' does not exist",
+                type = "invalid_request_error",
+                param = "model",
+                code = "model_not_found",
+            ),
+        )
 
-        public fun serviceUnavailable(message: String = "Service temporarily unavailable"): ErrorResponse =
-            ErrorResponse(
-                error = ErrorBody(
-                    message = message,
-                    type = "server_error",
-                    code = "service_unavailable",
-                )
-            )
+        public fun serviceUnavailable(message: String = "Service temporarily unavailable"): ErrorResponse = ErrorResponse(
+            error =
+            ErrorBody(
+                message = message,
+                type = "server_error",
+                code = "service_unavailable",
+            ),
+        )
     }
 }

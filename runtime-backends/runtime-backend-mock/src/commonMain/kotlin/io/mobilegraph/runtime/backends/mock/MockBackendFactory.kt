@@ -17,15 +17,12 @@ public class MockBackendFactory(
     private val tokenDelayMs: Long = 50L,
     private val defaultResponse: String? = null,
 ) : BackendFactory {
-
-    override fun create(): InferenceBackend {
-        return if (defaultResponse != null) {
-            MockInferenceBackend(
-                tokenDelayMs = tokenDelayMs,
-                defaultResponse = defaultResponse,
-            )
-        } else {
-            MockInferenceBackend(tokenDelayMs = tokenDelayMs)
-        }
+    override fun create(): InferenceBackend = if (defaultResponse != null) {
+        MockInferenceBackend(
+            tokenDelayMs = tokenDelayMs,
+            defaultResponse = defaultResponse,
+        )
+    } else {
+        MockInferenceBackend(tokenDelayMs = tokenDelayMs)
     }
 }

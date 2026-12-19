@@ -3,7 +3,6 @@ package io.mobilegraph.runtime.server
 import io.mobilegraph.runtime.common.SystemClock
 import io.mobilegraph.runtime.core.domain.ChatMessage
 import io.mobilegraph.runtime.core.domain.RuntimeConfig
-import io.mobilegraph.runtime.core.service.RuntimeState
 import io.mobilegraph.runtime.server.impl.*
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

@@ -1,17 +1,20 @@
 package io.mobilegraph.runtime.core
 
+import io.mobilegraph.runtime.core.domain.ChatCompletionRequest
 import io.mobilegraph.runtime.core.domain.ChatMessage
 import io.mobilegraph.runtime.core.domain.ErrorResponse
 import io.mobilegraph.runtime.core.domain.GenerationParams
-import io.mobilegraph.runtime.core.domain.ChatCompletionRequest
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class CoreDomainTest {
-
-    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+    private val json =
+        Json {
+            ignoreUnknownKeys = true
+            encodeDefaults = true
+        }
 
     @Test
     fun testChatMessageSerialization() {
@@ -27,17 +30,18 @@ class CoreDomainTest {
 
     @Test
     fun testGenerationParamsFromRequest() {
-        val request = ChatCompletionRequest(
-            model = "gpt-model",
-            messages = listOf(ChatMessage(role = ChatMessage.Role.USER, content = "Hi")),
-            temperature = 0.9,
-            topP = 0.95,
-            maxTokens = 512,
-            stop = listOf("STOP"),
-            presencePenalty = 0.5,
-            frequencyPenalty = -0.5,
-            seed = 42,
-        )
+        val request =
+            ChatCompletionRequest(
+                model = "gpt-model",
+                messages = listOf(ChatMessage(role = ChatMessage.Role.USER, content = "Hi")),
+                temperature = 0.9,
+                topP = 0.95,
+                maxTokens = 512,
+                stop = listOf("STOP"),
+                presencePenalty = 0.5,
+                frequencyPenalty = -0.5,
+                seed = 42,
+            )
 
         val params = GenerationParams.fromRequest(request)
         assertEquals(0.9, params.temperature)

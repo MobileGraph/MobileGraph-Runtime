@@ -7,7 +7,6 @@ import io.mobilegraph.runtime.core.domain.ChatCompletionRequest
  * Validates incoming API requests before they reach service layer.
  */
 public object RequestValidator {
-
     /**
      * Validates a [ChatCompletionRequest].
      *
@@ -57,7 +56,10 @@ public object RequestValidator {
      *
      * @throws RuntimeException.InvalidRequest if validation fails
      */
-    public fun validateEmbeddingInput(model: String, input: List<String>) {
+    public fun validateEmbeddingInput(
+        model: String,
+        input: List<String>,
+    ) {
         if (model.isBlank()) {
             throw RuntimeException.InvalidRequest("'model' is required")
         }

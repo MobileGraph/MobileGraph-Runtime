@@ -12,10 +12,20 @@ internal class DefaultMemoryManager(
     private var used: Long = 0L
 
     override fun totalMemory(): ByteSize = budget
+
     override fun availableMemory(): ByteSize = ByteSize(budget.bytes - used)
+
     override fun usedMemory(): ByteSize = ByteSize(used)
+
     override fun memoryBudget(): ByteSize = budget
+
     override fun wouldExceedBudget(modelSize: ByteSize): Boolean = (used + modelSize.bytes) > budget.bytes
-    override fun recordAllocation(size: ByteSize) { used += size.bytes }
-    override fun recordDeallocation(size: ByteSize) { used = (used - size.bytes).coerceAtLeast(0) }
+
+    override fun recordAllocation(size: ByteSize) {
+        used += size.bytes
+    }
+
+    override fun recordDeallocation(size: ByteSize) {
+        used = (used - size.bytes).coerceAtLeast(0)
+    }
 }

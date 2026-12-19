@@ -10,16 +10,16 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class ApiLayerTest {
-
     @Test
     fun testRequestValidatorValidRequest() {
-        val validReq = ChatCompletionRequest(
-            model = "gpt-model",
-            messages = listOf(ChatMessage(role = ChatMessage.Role.USER, content = "Hello")),
-            temperature = 0.7,
-            topP = 1.0,
-            maxTokens = 100,
-        )
+        val validReq =
+            ChatCompletionRequest(
+                model = "gpt-model",
+                messages = listOf(ChatMessage(role = ChatMessage.Role.USER, content = "Hello")),
+                temperature = 0.7,
+                topP = 1.0,
+                maxTokens = 100,
+            )
         // Should not throw
         RequestValidator.validate(validReq)
     }
@@ -38,7 +38,9 @@ class ApiLayerTest {
 
         // Out-of-range temperature
         assertFailsWith<RuntimeException.InvalidRequest> {
-            RequestValidator.validate(ChatCompletionRequest(model = "m", messages = listOf(ChatMessage(ChatMessage.Role.USER, "hi")), temperature = 2.5))
+            RequestValidator.validate(
+                ChatCompletionRequest(model = "m", messages = listOf(ChatMessage(ChatMessage.Role.USER, "hi")), temperature = 2.5),
+            )
         }
     }
 
@@ -59,17 +61,19 @@ class ApiLayerTest {
 
     @Test
     fun testSSEFormatter() {
-        val chunk = ChatCompletionChunk(
-            id = "chunk-1",
-            created = 1234567890L,
-            model = "test-model",
-            choices = listOf(
-                ChatCompletionChunk.ChunkChoice(
-                    index = 0,
-                    delta = ChatCompletionChunk.Delta(content = "Hello"),
-                )
-            ),
-        )
+        val chunk =
+            ChatCompletionChunk(
+                id = "chunk-1",
+                created = 1234567890L,
+                model = "test-model",
+                choices =
+                listOf(
+                    ChatCompletionChunk.ChunkChoice(
+                        index = 0,
+                        delta = ChatCompletionChunk.Delta(content = "Hello"),
+                    ),
+                ),
+            )
 
         val formatted = SSEFormatter.formatChunk(chunk)
         assertTrue(formatted.startsWith("data: "))

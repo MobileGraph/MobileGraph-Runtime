@@ -1,17 +1,24 @@
 package io.mobilegraph.runtime.backends.llama
 
 import io.mobilegraph.runtime.core.domain.GenerationParams
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.channels.awaitClose
 
 internal actual class LlamaNativeWrapper {
     private val native = LlamaNative()
     private var modelPointer: Long = 0
+
     @Volatile
     private var isCancelled = false
 
-    actual fun loadModel(modelPath: String, contextSize: Int, threads: Int, useGpu: Boolean, gpuLayers: Int): Boolean {
+    actual fun loadModel(
+        modelPath: String,
+        contextSize: Int,
+        threads: Int,
+        useGpu: Boolean,
+        gpuLayers: Int,
+    ): Boolean {
         // Attempt 1: Direct native C++ path-based load
         modelPointer = native.nativeLoadModel(modelPath, contextSize, threads, useGpu, gpuLayers)
         if (modelPointer != 0L) return true
@@ -41,7 +48,10 @@ internal actual class LlamaNativeWrapper {
         }
     }
 
-    actual fun generate(prompt: String, params: GenerationParams): String {
+    actual fun generate(
+        prompt: String,
+        params: GenerationParams,
+    ): String {
         if (modelPointer == 0L) return ""
         return native.nativeGenerate(
             modelPointer = modelPointer,
@@ -51,7 +61,7 @@ internal actual class LlamaNativeWrapper {
             topK = params.topK,
             topP = params.topP.toFloat(),
             penalty = params.frequencyPenalty.toFloat(),
-            callback = {}
+            callback = {},
         )
     }
 
@@ -59,12 +69,15 @@ internal actual class LlamaNativeWrapper {
         isCancelled = true
     }
 
-    actual fun generateStream(prompt: String, params: GenerationParams): Flow<String> = callbackFlow {
+    actual fun generateStream(
+        prompt: String,
+        params: GenerationParams,
+    ): Flow<String> = callbackFlow {
         if (modelPointer == 0L) {
             close()
             return@callbackFlow
         }
-        
+
         isCancelled = false
         native.nativeGenerate(
             modelPointer = modelPointer,
@@ -73,7 +86,7 @@ internal actual class LlamaNativeWrapper {
             temp = params.temperature.toFloat(),
             topK = params.topK,
             topP = params.topP.toFloat(),
-            penalty = params.frequencyPenalty.toFloat()
+            penalty = params.frequencyPenalty.toFloat(),
         ) { token ->
             if (!isCancelled) {
                 trySend(token)

@@ -7,7 +7,6 @@ package io.mobilegraph.runtime.models
  * their descriptors.
  */
 public interface ModelRepository {
-
     /**
      * Discovers all available models on device.
      *

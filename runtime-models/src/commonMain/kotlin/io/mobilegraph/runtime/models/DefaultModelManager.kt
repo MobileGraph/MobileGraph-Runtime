@@ -51,7 +51,7 @@ public open class DefaultModelManager(
             onFailure = { error ->
                 _modelState.value = ModelState.Error(descriptor.id, error)
                 RuntimeResult.failure(error)
-            }
+            },
         )
     }
 

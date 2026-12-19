@@ -11,15 +11,15 @@ public class LlamaBackend : InferenceBackend {
     private val nativeWrapper = LlamaNativeWrapper()
     private var isLoaded = false
     private var activeTemplateName: String? = null
-    
+
     override val info: BackendInfo = BackendInfo(
         name = "llama.cpp",
         displayName = "Llama.cpp Backend",
         version = "1.0.0",
         capabilities = setOf(
             BackendCapability.CHAT_COMPLETION,
-            BackendCapability.STREAMING
-        )
+            BackendCapability.STREAMING,
+        ),
     )
 
     override suspend fun loadModel(modelPath: String, config: BackendConfig) {
@@ -29,7 +29,7 @@ public class LlamaBackend : InferenceBackend {
             contextSize = config.contextLength,
             threads = config.threadCount,
             useGpu = config.useGpu,
-            gpuLayers = config.gpuLayers
+            gpuLayers = config.gpuLayers,
         )
         if (!success) {
             throw RuntimeException.ModelLoadFailed(modelPath)
@@ -46,26 +46,26 @@ public class LlamaBackend : InferenceBackend {
 
     override suspend fun generate(
         messages: List<ChatMessage>,
-        params: GenerationParams
+        params: GenerationParams,
     ): GenerationResult {
         val formatter = PromptFormatter.create(activeTemplateName)
         val prompt = formatter.format(messages)
         val startTime = SystemClock.now().toEpochMilliseconds()
-        
+
         val text = nativeWrapper.generate(prompt, params)
         val duration = SystemClock.now().toEpochMilliseconds() - startTime
-        
+
         return GenerationResult(
             text = text,
             promptTokens = 0,
             completionTokens = 0,
-            generationTimeMs = duration
+            generationTimeMs = duration,
         )
     }
 
     override fun generateStream(
         messages: List<ChatMessage>,
-        params: GenerationParams
+        params: GenerationParams,
     ): Flow<GenerationToken> = flow {
         val formatter = PromptFormatter.create(activeTemplateName)
         val prompt = formatter.format(messages)
@@ -75,9 +75,7 @@ public class LlamaBackend : InferenceBackend {
         emit(GenerationToken("", true))
     }
 
-    override suspend fun embeddings(texts: List<String>): List<FloatArray> {
-        throw RuntimeException.UnsupportedCapability("embeddings")
-    }
+    override suspend fun embeddings(texts: List<String>): List<FloatArray> = throw RuntimeException.UnsupportedCapability("embeddings")
 
     override suspend fun cancel() {
         nativeWrapper.cancel()
@@ -86,6 +84,6 @@ public class LlamaBackend : InferenceBackend {
     override fun health(): BackendHealth = BackendHealth(
         isHealthy = true,
         modelLoaded = isLoaded,
-        details = mapOf("status" to if (isLoaded) "Ready" else "No model loaded")
+        details = mapOf("status" to if (isLoaded) "Ready" else "No model loaded"),
     )
 }

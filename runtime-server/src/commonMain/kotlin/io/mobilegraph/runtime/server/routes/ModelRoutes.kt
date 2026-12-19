@@ -1,12 +1,12 @@
 package io.mobilegraph.runtime.server.routes
 
-import io.mobilegraph.runtime.api.ApiConstants
-import io.mobilegraph.runtime.common.RuntimeException
-import io.mobilegraph.runtime.core.service.ModelService
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
+import io.mobilegraph.runtime.api.ApiConstants
+import io.mobilegraph.runtime.common.RuntimeException
+import io.mobilegraph.runtime.core.service.ModelService
 
 /**
  * Configures model management routes.

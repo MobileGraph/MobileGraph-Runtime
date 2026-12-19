@@ -6,7 +6,6 @@ import kotlinx.serialization.Serializable
  * Service for health checks and readiness probes.
  */
 public interface HealthService {
-
     /**
      * Returns the current health status of the runtime.
      */
@@ -40,6 +39,8 @@ public data class HealthStatus(
 ) {
     @Serializable
     public enum class Status {
-        UP, DOWN, DEGRADED,
+        UP,
+        DOWN,
+        DEGRADED,
     }
 }

@@ -1,10 +1,5 @@
 package io.mobilegraph.runtime.server.routes
 
-import io.mobilegraph.runtime.api.ErrorMapper
-import io.mobilegraph.runtime.common.RuntimeException
-import io.mobilegraph.runtime.common.RuntimeLogger
-import io.mobilegraph.runtime.core.domain.ErrorResponse
-import io.mobilegraph.runtime.core.domain.RuntimeConfig
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
 import io.ktor.server.application.*
@@ -12,6 +7,10 @@ import io.ktor.server.plugins.contentnegotiation.*
 import io.ktor.server.plugins.cors.routing.*
 import io.ktor.server.plugins.statuspages.*
 import io.ktor.server.response.*
+import io.mobilegraph.runtime.api.ErrorMapper
+import io.mobilegraph.runtime.common.RuntimeException
+import io.mobilegraph.runtime.common.RuntimeLogger
+import io.mobilegraph.runtime.core.domain.RuntimeConfig
 import kotlinx.serialization.json.Json
 
 /**
@@ -23,12 +22,14 @@ internal fun Application.configureServerPlugins(
     logger: RuntimeLogger,
 ) {
     install(ContentNegotiation) {
-        json(Json {
-            prettyPrint = false
-            isLenient = true
-            ignoreUnknownKeys = true
-            encodeDefaults = true
-        })
+        json(
+            Json {
+                prettyPrint = false
+                isLenient = true
+                ignoreUnknownKeys = true
+                encodeDefaults = true
+            },
+        )
     }
 
     if (config.corsEnabled) {

@@ -10,7 +10,10 @@ internal class DefaultContextManager : ContextManager {
     private val charsPerToken = 4
     private val messageOverhead = 4
 
-    override fun fitToContext(messages: List<ChatMessage>, maxTokens: Int): List<ChatMessage> {
+    override fun fitToContext(
+        messages: List<ChatMessage>,
+        maxTokens: Int,
+    ): List<ChatMessage> {
         if (messages.isEmpty()) return emptyList()
         if (estimateTokenCount(messages) <= maxTokens) return messages
 
@@ -31,9 +34,7 @@ internal class DefaultContextManager : ContextManager {
         return system + fitting
     }
 
-    override fun estimateTokenCount(messages: List<ChatMessage>): Int =
-        messages.sumOf { estimateMsg(it) }
+    override fun estimateTokenCount(messages: List<ChatMessage>): Int = messages.sumOf { estimateMsg(it) }
 
-    private fun estimateMsg(msg: ChatMessage): Int =
-        (msg.content?.length ?: 0) / charsPerToken + messageOverhead
+    private fun estimateMsg(msg: ChatMessage): Int = (msg.content?.length ?: 0) / charsPerToken + messageOverhead
 }

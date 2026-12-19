@@ -28,7 +28,10 @@ internal class DefaultRequestQueue(
     }
 
     override suspend fun cancel(requestId: String) = complete(requestId)
+
     override fun queueDepth(): Int = active.size
+
     override fun maxSize(): Int = maxQueueSize
+
     override fun isFull(): Boolean = queueDepth() >= maxQueueSize
 }

@@ -19,14 +19,17 @@ internal class DefaultHealthService(
 ) : HealthService {
     private var startTimeMs: Long = 0L
 
-    fun recordStart() { startTimeMs = clock.now().toEpochMilliseconds() }
+    fun recordStart() {
+        startTimeMs = clock.now().toEpochMilliseconds()
+    }
 
     override suspend fun health(): HealthStatus {
         val state = runtimeManager.state.value
         val uptime = if (startTimeMs > 0) clock.now().toEpochMilliseconds() - startTimeMs else 0L
 
         return HealthStatus(
-            status = when (state) {
+            status =
+            when (state) {
                 RuntimeState.RUNNING -> HealthStatus.Status.UP
                 RuntimeState.STARTING, RuntimeState.STOPPING -> HealthStatus.Status.DEGRADED
                 else -> HealthStatus.Status.DOWN
@@ -35,13 +38,13 @@ internal class DefaultHealthService(
             activeModel = activeModelProvider(),
             activeSessions = sessionManager.sessionCount(),
             queuedRequests = queueDepthProvider(),
-            components = mapOf(
+            components =
+            mapOf(
                 "runtime" to if (state == RuntimeState.RUNNING) HealthStatus.Status.UP else HealthStatus.Status.DOWN,
                 "model" to if (activeModelProvider() != null) HealthStatus.Status.UP else HealthStatus.Status.DOWN,
             ),
         )
     }
 
-    override suspend fun isReady(): Boolean =
-        runtimeManager.state.value == RuntimeState.RUNNING
+    override suspend fun isReady(): Boolean = runtimeManager.state.value == RuntimeState.RUNNING
 }

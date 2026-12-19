@@ -87,7 +87,7 @@ class MainActivity : Activity() {
         val searchDirs = listOfNotNull(
             getExternalFilesDir(null),
             File("/sdcard/Download"),
-            File("/sdcard/Documents")
+            File("/sdcard/Documents"),
         )
 
         for (dir in searchDirs) {
@@ -96,7 +96,7 @@ class MainActivity : Activity() {
                     if (!discoveredModels.any { it.absolutePath == file.absolutePath }) {
                         discoveredModels.add(file)
                         val sizeMb = file.length() / (1024 * 1024)
-                        modelNames.add("📦 ${file.nameWithoutExtension} (${sizeMb} MB)")
+                        modelNames.add("📦 ${file.nameWithoutExtension} ($sizeMb MB)")
                     }
                 }
             }
@@ -134,7 +134,7 @@ class MainActivity : Activity() {
 
                 withContext(Dispatchers.IO) {
                     server?.start(wait = false)
-                    
+
                     // Register default mock model
                     val mockDescriptor = ModelDescriptor(
                         id = "mock-model",
@@ -160,7 +160,7 @@ class MainActivity : Activity() {
             fitsSystemWindows = true
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
+                ViewGroup.LayoutParams.MATCH_PARENT,
             )
         }
 
@@ -168,8 +168,8 @@ class MainActivity : Activity() {
             rootLayout.setOnApplyWindowInsetsListener { view, insets ->
                 val sysInsets = insets.getInsets(
                     android.view.WindowInsets.Type.statusBars() or
-                    android.view.WindowInsets.Type.navigationBars() or
-                    android.view.WindowInsets.Type.ime()
+                        android.view.WindowInsets.Type.navigationBars() or
+                        android.view.WindowInsets.Type.ime(),
                 )
                 view.setPadding(sysInsets.left, sysInsets.top, sysInsets.right, sysInsets.bottom)
                 insets
@@ -280,7 +280,7 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 0,
-                1f
+                1f,
             ).apply {
                 setMargins(dp(12), dp(6), dp(12), dp(6))
             }
@@ -316,7 +316,7 @@ class MainActivity : Activity() {
             background = createCardBackground(Color.parseColor("#34C759"), dp(20))
             val params = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
+                ViewGroup.LayoutParams.WRAP_CONTENT,
             ).apply {
                 setMargins(dp(8), 0, 0, 0)
             }
@@ -337,7 +337,7 @@ class MainActivity : Activity() {
         addMessageBubble(
             "System",
             "Welcome to MobileGraph Runtime!\n\n💡 Drop your .gguf models into:\n$appDir/\nor /sdcard/Download/\nthen select from the dropdown above and click 'Load Model'.",
-            false
+            false,
         )
     }
 
@@ -422,14 +422,16 @@ class MainActivity : Activity() {
                     fullResponse += token
                     assistantBubble.text = fullResponse
                     scrollToBottom()
-                }
+                },
             )
 
             val endTime = System.currentTimeMillis()
             val totalGenTimeMs = endTime - (if (firstTokenTime > 0) firstTokenTime else startTime)
             val tps = if (totalGenTimeMs > 0 && tokenCount > 1) {
                 ((tokenCount - 1) * 1000.0) / totalGenTimeMs
-            } else 0.0
+            } else {
+                0.0
+            }
             val ttftMs = if (firstTokenTime > 0) firstTokenTime - startTime else 0L
 
             updateMetrics(ttftMs = ttftMs, tps = tps, tokens = tokenCount)
@@ -441,7 +443,7 @@ class MainActivity : Activity() {
     private suspend fun sendChatCompletionStream(
         prompt: String,
         modelId: String,
-        onToken: (String) -> Unit
+        onToken: (String) -> Unit,
     ) = withContext(Dispatchers.IO) {
         try {
             val url = URL("http://127.0.0.1:8080/v1/chat/completions")
@@ -525,7 +527,7 @@ class MainActivity : Activity() {
             setPadding(dp(12), dp(10), dp(12), dp(10))
             background = createCardBackground(
                 if (isUser) Color.parseColor("#007AFF") else Color.WHITE,
-                dp(16)
+                dp(16),
             )
             elevation = if (isUser) 0f else dp(2).toFloat()
             maxWidth = (resources.displayMetrics.widthPixels * 0.75).toInt()
@@ -558,25 +560,21 @@ class MainActivity : Activity() {
                 "📊 Metrics: TTFT: %d ms | Speed: %.1f tokens/sec (%d tokens)",
                 ttftMs,
                 tps,
-                tokens
+                tokens,
             )
         }
     }
 
-    private fun createCardBackground(color: Int, radiusDp: Int): GradientDrawable {
-        return GradientDrawable().apply {
-            setColor(color)
-            cornerRadius = dp(radiusDp).toFloat()
-        }
+    private fun createCardBackground(color: Int, radiusDp: Int): GradientDrawable = GradientDrawable().apply {
+        setColor(color)
+        cornerRadius = dp(radiusDp).toFloat()
     }
 
-    private fun dp(valDp: Int): Int {
-        return TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_DIP,
-            valDp.toFloat(),
-            resources.displayMetrics
-        ).toInt()
-    }
+    private fun dp(valDp: Int): Int = TypedValue.applyDimension(
+        TypedValue.COMPLEX_UNIT_DIP,
+        valDp.toFloat(),
+        resources.displayMetrics,
+    ).toInt()
 
     override fun onDestroy() {
         super.onDestroy()

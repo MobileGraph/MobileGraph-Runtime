@@ -5,7 +5,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class ByteSizeTest {
-
     @Test
     fun testConversions() {
         val size = ByteSize.ofGigabytes(2)

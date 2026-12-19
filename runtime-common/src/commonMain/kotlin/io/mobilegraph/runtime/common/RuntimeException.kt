@@ -10,7 +10,6 @@ public sealed class RuntimeException(
     override val message: String,
     override val cause: Throwable? = null,
 ) : Exception(message, cause) {
-
     /**
      * The model could not be found at the specified path or identifier.
      */

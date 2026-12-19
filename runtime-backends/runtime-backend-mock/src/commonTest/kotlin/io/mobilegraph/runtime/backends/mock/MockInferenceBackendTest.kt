@@ -12,7 +12,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class MockInferenceBackendTest {
-
     @Test
     fun testMockBackendLifecycleAndGeneration() = runTest {
         val backend = MockInferenceBackend(tokenDelayMs = 0L)

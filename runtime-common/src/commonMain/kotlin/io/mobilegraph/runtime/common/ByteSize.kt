@@ -16,8 +16,9 @@ import kotlin.jvm.JvmInline
  * ```
  */
 @JvmInline
-public value class ByteSize(public val bytes: Long) : Comparable<ByteSize> {
-
+public value class ByteSize(
+    public val bytes: Long,
+) : Comparable<ByteSize> {
     /** Size in kilobytes (1 KB = 1024 bytes). */
     public val kilobytes: Double get() = bytes / 1024.0
 
@@ -45,6 +46,7 @@ public value class ByteSize(public val bytes: Long) : Comparable<ByteSize> {
     }
 
     public operator fun plus(other: ByteSize): ByteSize = ByteSize(bytes + other.bytes)
+
     public operator fun minus(other: ByteSize): ByteSize = ByteSize(bytes - other.bytes)
 
     public companion object {
@@ -55,7 +57,9 @@ public value class ByteSize(public val bytes: Long) : Comparable<ByteSize> {
         public val ZERO: ByteSize = ByteSize(0)
 
         public fun ofKilobytes(kb: Long): ByteSize = ByteSize(kb * KB)
+
         public fun ofMegabytes(mb: Long): ByteSize = ByteSize(mb * MB)
+
         public fun ofGigabytes(gb: Long): ByteSize = ByteSize(gb * GB)
     }
 }

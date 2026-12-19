@@ -11,7 +11,6 @@ import io.mobilegraph.runtime.core.domain.ModelListResponse
  * and exposes model information for the API layer.
  */
 public interface ModelService {
-
     /**
      * Returns a list of all available models.
      */

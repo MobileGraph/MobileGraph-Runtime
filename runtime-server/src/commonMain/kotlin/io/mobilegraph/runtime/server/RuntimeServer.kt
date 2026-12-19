@@ -1,5 +1,7 @@
 package io.mobilegraph.runtime.server
 
+import io.ktor.server.cio.*
+import io.ktor.server.engine.*
 import io.mobilegraph.runtime.backends.BackendConfig
 import io.mobilegraph.runtime.backends.BackendRegistry
 import io.mobilegraph.runtime.backends.InferenceBackend
@@ -9,10 +11,7 @@ import io.mobilegraph.runtime.core.service.*
 import io.mobilegraph.runtime.models.*
 import io.mobilegraph.runtime.server.impl.*
 import io.mobilegraph.runtime.server.routes.*
-import io.ktor.server.cio.*
-import io.ktor.server.engine.*
 import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * The main entry point for MobileGraph Runtime.
@@ -64,7 +63,7 @@ public class RuntimeServer(
             activeBackend?.unloadModel()
             activeBackend = null
             RuntimeResult.success(Unit)
-        }
+        },
     )
     private val sessionManager: SessionManager = DefaultSessionManager()
     private val contextManager: ContextManager = DefaultContextManager()
@@ -186,7 +185,7 @@ public class RuntimeServerBuilder(
     public fun addModelDirectory(path: String) {
         repository.addSearchDirectory(path)
     }
-    
+
     /**
      * Registers a model manually.
      */
