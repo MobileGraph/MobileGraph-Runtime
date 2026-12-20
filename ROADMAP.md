@@ -12,14 +12,14 @@
 - [x] llama.cpp backend (GGUF format)
 - [x] Android demo app with real model
 
-## Phase 2 — Core Features
+## Phase 2 — Core Features (Completed)
 
 - [x] Embeddings endpoint (`/v1/embeddings`)
 - [x] Download manager (model downloading from HuggingFace)
 - [x] Session management (conversation continuity)
 - [x] File system model repository (auto-discovery)
-- [ ] Model switching without restart
-- [ ] Memory monitoring and budget enforcement
+- [x] Model switching without restart
+- [x] Memory monitoring and budget enforcement
 - [x] Idle model unloading
 - [x] KV cache reuse
 

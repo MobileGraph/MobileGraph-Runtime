@@ -5,29 +5,52 @@ import io.ktor.server.engine.*
 import io.mobilegraph.runtime.backends.BackendConfig
 import io.mobilegraph.runtime.backends.BackendRegistry
 import io.mobilegraph.runtime.backends.InferenceBackend
-import io.mobilegraph.runtime.common.*
+import io.mobilegraph.runtime.common.ByteSize
+import io.mobilegraph.runtime.common.RuntimeException
+import io.mobilegraph.runtime.common.RuntimeLogger
+import io.mobilegraph.runtime.common.RuntimeResult
+import io.mobilegraph.runtime.common.SystemClock
+import io.mobilegraph.runtime.common.platformLogger
 import io.mobilegraph.runtime.core.domain.RuntimeConfig
-import io.mobilegraph.runtime.core.service.*
-import io.mobilegraph.runtime.models.*
-import io.mobilegraph.runtime.server.impl.*
-import io.mobilegraph.runtime.server.routes.*
-import kotlinx.coroutines.*
+import io.mobilegraph.runtime.core.service.ContextManager
+import io.mobilegraph.runtime.core.service.EmbeddingService
+import io.mobilegraph.runtime.core.service.GenerationService
+import io.mobilegraph.runtime.core.service.MemoryManager
+import io.mobilegraph.runtime.core.service.MetricsCollector
+import io.mobilegraph.runtime.core.service.ModelService
+import io.mobilegraph.runtime.core.service.RequestQueue
+import io.mobilegraph.runtime.core.service.RuntimeManager
+import io.mobilegraph.runtime.core.service.SessionManager
+import io.mobilegraph.runtime.models.DefaultModelManager
+import io.mobilegraph.runtime.models.FileSystemModelRepository
+import io.mobilegraph.runtime.models.InMemoryModelRepository
+import io.mobilegraph.runtime.models.ModelDescriptor
+import io.mobilegraph.runtime.models.ModelManager
+import io.mobilegraph.runtime.models.ModelRepository
+import io.mobilegraph.runtime.server.impl.DefaultContextManager
+import io.mobilegraph.runtime.server.impl.DefaultEmbeddingService
+import io.mobilegraph.runtime.server.impl.DefaultGenerationService
+import io.mobilegraph.runtime.server.impl.DefaultHealthService
+import io.mobilegraph.runtime.server.impl.DefaultMemoryManager
+import io.mobilegraph.runtime.server.impl.DefaultMetricsCollector
+import io.mobilegraph.runtime.server.impl.DefaultModelService
+import io.mobilegraph.runtime.server.impl.DefaultRequestQueue
+import io.mobilegraph.runtime.server.impl.DefaultRuntimeManager
+import io.mobilegraph.runtime.server.impl.DefaultSessionManager
+import io.mobilegraph.runtime.server.routes.configureChatCompletionRoutes
+import io.mobilegraph.runtime.server.routes.configureEmbeddingRoutes
+import io.mobilegraph.runtime.server.routes.configureHealthRoutes
+import io.mobilegraph.runtime.server.routes.configureModelRoutes
+import io.mobilegraph.runtime.server.routes.configureServerPlugins
+import io.mobilegraph.runtime.server.routes.configureSessionRoutes
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 /**
- * The main entry point for MobileGraph Runtime.
- *
- * [RuntimeServer] is the composition root that wires together all
- * runtime subsystems and exposes them through a Ktor HTTP server.
- *
- * Usage:
- * ```kotlin
- * val server = RuntimeServer(config) {
- *     registerBackend("mock", MockBackendFactory())
- * }
- * server.start()
- * // ... later ...
- * server.stop()
- * ```
+ * Embedded HTTP Server running MobileGraph Runtime.
  */
 public class RuntimeServer(
     private val config: RuntimeConfig = RuntimeConfig(),
@@ -41,11 +64,24 @@ public class RuntimeServer(
     private val backendRegistry = BackendRegistry()
     private var activeBackend: InferenceBackend? = null
     private val modelRepository: ModelRepository = FileSystemModelRepository()
+    private val memoryManager: MemoryManager = DefaultMemoryManager(ByteSize(config.maxMemoryBytes))
+
     private val modelManager: ModelManager = DefaultModelManager(
+        logger = logger,
         onLoadModel = { descriptor ->
             try {
-                // Create and configure backend
-                val backend = backendRegistry.create("llama") // Default to llama for now or use descriptor info
+                val modelSize = ByteSize(descriptor.sizeBytes)
+                if (descriptor.sizeBytes > 0 && memoryManager.wouldExceedBudget(modelSize)) {
+                    logger.e("RuntimeServer") { "Cannot load model ${descriptor.id}: size (${descriptor.displaySize}) exceeds memory budget (${memoryManager.memoryBudget()})" }
+                    return@DefaultModelManager RuntimeResult.failure(
+                        RuntimeException.InsufficientMemory(
+                            requiredBytes = descriptor.sizeBytes,
+                            availableBytes = memoryManager.availableMemory().bytes,
+                        ),
+                    )
+                }
+
+                val backend = backendRegistry.create("llama")
                 backend.loadModel(
                     modelPath = descriptor.path,
                     config = BackendConfig(
@@ -54,42 +90,52 @@ public class RuntimeServer(
                     ),
                 )
                 activeBackend = backend
+                if (descriptor.sizeBytes > 0) {
+                    memoryManager.recordAllocation(modelSize)
+                }
                 RuntimeResult.success(Unit)
             } catch (e: Exception) {
                 RuntimeResult.failure(RuntimeException.InternalError(e))
             }
         },
-        onUnloadModel = {
+        onUnloadModel = { descriptor ->
             activeBackend?.unloadModel()
             activeBackend = null
+            if (descriptor.sizeBytes > 0) {
+                memoryManager.recordDeallocation(ByteSize(descriptor.sizeBytes))
+            }
             RuntimeResult.success(Unit)
         },
     )
+
     private val sessionManager: SessionManager = DefaultSessionManager()
     private val contextManager: ContextManager = DefaultContextManager()
-    private val memoryManager: MemoryManager = DefaultMemoryManager(ByteSize(config.maxMemoryBytes))
     private val requestQueue: RequestQueue = DefaultRequestQueue(config.maxQueueSize)
-    private val clock: RuntimeClock = SystemClock
+    private val clock = SystemClock
     private val metricsCollector: MetricsCollector = DefaultMetricsCollector(clock)
+
+    private val modelService: ModelService = DefaultModelService(
+        modelManager = modelManager,
+        modelRepository = modelRepository,
+        clock = clock,
+    )
 
     private val generationService: GenerationService = DefaultGenerationService(
         backendProvider = { activeBackend },
         modelServiceProvider = { modelService },
         clock = clock,
     )
+
     private val embeddingService: EmbeddingService = DefaultEmbeddingService(
         backendProvider = { activeBackend },
         modelServiceProvider = { modelService },
     )
+
     private val runtimeManager: RuntimeManager = DefaultRuntimeManager(
         logger = logger,
     )
-    private val modelService: ModelService = DefaultModelService(
-        modelManager = modelManager,
-        modelRepository = modelRepository,
-        clock = clock,
-    )
-    private val healthService: DefaultHealthService = DefaultHealthService(
+
+    private val healthService = DefaultHealthService(
         runtimeManager = runtimeManager,
         sessionManager = sessionManager,
         clock = clock,
@@ -99,11 +145,6 @@ public class RuntimeServer(
 
     /**
      * Starts the runtime server.
-     *
-     * This will:
-     * 1. Apply the builder configuration (register backends, add models, etc.)
-     * 2. Start the Ktor HTTP server
-     * 3. Transition to RUNNING state
      */
     public fun start(wait: Boolean = false) {
         val builder = RuntimeServerBuilder(backendRegistry, modelRepository)
@@ -186,14 +227,7 @@ public class RuntimeServerBuilder(
     /**
      * Adds a directory to scan for models.
      */
-    public fun addModelDirectory(path: String) {
-        repository.addSearchDirectory(path)
-    }
-
-    /**
-     * Registers a model manually.
-     */
-    public fun registerModel(descriptor: ModelDescriptor) {
-        (repository as? InMemoryModelRepository)?.registerModel(descriptor)
+    public fun addModelDirectory(directoryPath: String) {
+        repository.addSearchDirectory(directoryPath)
     }
 }
