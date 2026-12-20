@@ -24,6 +24,7 @@ internal class LlamaNative {
     ): Long
 
     external fun nativeUnloadModel(modelPointer: Long)
+    external fun nativeClearKvCache(modelPointer: Long)
 
     external fun nativeGenerate(
         modelPointer: Long,

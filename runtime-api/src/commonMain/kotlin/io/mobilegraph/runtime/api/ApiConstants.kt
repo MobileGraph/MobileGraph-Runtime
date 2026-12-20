@@ -19,6 +19,12 @@ public object ApiConstants {
     /** Model detail endpoint (use with model ID). */
     public const val MODEL_DETAIL: String = "$API_PREFIX/models/{model_id}"
 
+    /** Sessions list and creation endpoint. */
+    public const val SESSIONS: String = "$API_PREFIX/sessions"
+
+    /** Session detail endpoint (use with session ID). */
+    public const val SESSION_DETAIL: String = "$API_PREFIX/sessions/{session_id}"
+
     /** Health endpoint. */
     public const val HEALTH: String = "/health"
 

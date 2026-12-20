@@ -52,6 +52,7 @@ class MainActivity : Activity() {
     private lateinit var sendButton: Button
 
     private val discoveredModels = mutableListOf<File>()
+    private val conversationHistory = mutableListOf<io.mobilegraph.runtime.core.domain.ChatMessage>()
     private var activeModelId: String = "mock-model"
     private var isGenerating = false
 
@@ -340,8 +341,21 @@ class MainActivity : Activity() {
             setOnClickListener { onLoadModelClicked() }
         }
 
+        val clearSessionButton = Button(this).apply {
+            text = "🧹 Reset"
+            textSize = 11f
+            setTextColor(Color.parseColor("#FF3B30"))
+            background = createCardBackground(Color.parseColor("#FFE5E5"), dp(8))
+            val params = LinearLayout.LayoutParams(dp(75), dp(38)).apply {
+                setMargins(dp(6), 0, 0, 0)
+            }
+            layoutParams = params
+            setOnClickListener { onResetSessionClicked() }
+        }
+
         loaderRow.addView(pathInput)
         loaderRow.addView(loadButton)
+        loaderRow.addView(clearSessionButton)
 
         headerCard.addView(titleText)
         headerCard.addView(statusText)
@@ -431,6 +445,41 @@ class MainActivity : Activity() {
         )
     }
 
+    private fun onResetSessionClicked() {
+        scope.launch {
+            val success = withContext(Dispatchers.IO) {
+                clearSessionAndKvCache()
+            }
+
+            conversationHistory.clear()
+            chatContainer.removeAllViews()
+            if (success) {
+                addMessageBubble(
+                    "System",
+                    "🧹 Session Reset & C++ KV Cache Cleared!\nNative attention memory freed. You can start a fresh conversation.",
+                    false,
+                )
+            } else {
+                addMessageBubble(
+                    "System",
+                    "🧹 Session cleared locally.",
+                    false,
+                )
+            }
+        }
+    }
+
+    private fun clearSessionAndKvCache(): Boolean = try {
+        val url = URL("http://127.0.0.1:8080/v1/sessions/active-demo-session")
+        val conn = url.openConnection() as HttpURLConnection
+        conn.requestMethod = "DELETE"
+        conn.connectTimeout = 3000
+        conn.readTimeout = 3000
+        conn.responseCode == 200
+    } catch (e: Exception) {
+        false
+    }
+
     private fun onLoadModelClicked() {
         val path = pathInput.text.toString().trim()
         if (path.isEmpty()) {
@@ -484,8 +533,14 @@ class MainActivity : Activity() {
         isGenerating = true
         sendButton.isEnabled = false
 
-        // Add User Bubble
+        // Add User Bubble & update conversation history
         addMessageBubble("You", prompt, true)
+        conversationHistory.add(
+            io.mobilegraph.runtime.core.domain.ChatMessage(
+                role = io.mobilegraph.runtime.core.domain.ChatMessage.Role.USER,
+                content = prompt,
+            ),
+        )
 
         // Add Assistant Streaming Bubble
         val assistantBubble = addMessageBubble("Assistant", "thinking...", false)
@@ -498,8 +553,8 @@ class MainActivity : Activity() {
             var fullResponse = ""
 
             sendChatCompletionStream(
-                prompt = prompt,
                 modelId = activeModelId,
+                messages = conversationHistory.toList(),
                 onToken = { token ->
                     val now = System.currentTimeMillis()
                     if (tokenCount == 0) {
@@ -514,6 +569,15 @@ class MainActivity : Activity() {
                     scrollToBottom()
                 },
             )
+
+            if (fullResponse.isNotEmpty()) {
+                conversationHistory.add(
+                    io.mobilegraph.runtime.core.domain.ChatMessage(
+                        role = io.mobilegraph.runtime.core.domain.ChatMessage.Role.ASSISTANT,
+                        content = fullResponse,
+                    ),
+                )
+            }
 
             val endTime = System.currentTimeMillis()
             val totalGenTimeMs = endTime - (if (firstTokenTime > 0) firstTokenTime else startTime)
@@ -605,8 +669,8 @@ class MainActivity : Activity() {
     }
 
     private suspend fun sendChatCompletionStream(
-        prompt: String,
         modelId: String,
+        messages: List<io.mobilegraph.runtime.core.domain.ChatMessage>,
         onToken: (String) -> Unit,
     ) = withContext(Dispatchers.IO) {
         try {
@@ -618,15 +682,25 @@ class MainActivity : Activity() {
             conn.readTimeout = 120000
             conn.doOutput = true
 
-            val jsonPayload = """
-                {
-                  "model": "${JSONObject.quote(modelId).removeSurrounding("\"")}",
-                  "messages": [{"role": "user", "content": ${JSONObject.quote(prompt)}}],
-                  "stream": true,
-                  "temperature": 0.7,
-                  "top_p": 0.95
+            val messagesJson = org.json.JSONArray().apply {
+                messages.forEach { msg ->
+                    put(
+                        org.json.JSONObject().apply {
+                            put("role", msg.role.name.lowercase())
+                            put("content", msg.content ?: "")
+                        },
+                    )
                 }
-            """.trimIndent()
+            }
+
+            val jsonPayload = org.json.JSONObject().apply {
+                put("model", modelId)
+                put("messages", messagesJson)
+                put("user", "active-demo-session")
+                put("stream", true)
+                put("temperature", 0.7)
+                put("top_p", 0.95)
+            }.toString()
 
             conn.outputStream.use { os ->
                 os.write(jsonPayload.toByteArray(Charsets.UTF_8))

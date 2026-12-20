@@ -15,13 +15,13 @@
 ## Phase 2 — Core Features
 
 - [x] Embeddings endpoint (`/v1/embeddings`)
-- [ ] Download manager (model downloading from HuggingFace)
-- [ ] Session management (conversation continuity)
+- [x] Download manager (model downloading from HuggingFace)
+- [x] Session management (conversation continuity)
 - [x] File system model repository (auto-discovery)
 - [ ] Model switching without restart
 - [ ] Memory monitoring and budget enforcement
 - [x] Idle model unloading
-- [ ] KV cache reuse
+- [x] KV cache reuse
 
 ## Phase 3 — Multiple Backends
 

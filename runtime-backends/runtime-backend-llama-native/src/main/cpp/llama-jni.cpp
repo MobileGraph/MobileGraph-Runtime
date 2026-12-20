@@ -168,6 +168,21 @@ Java_io_mobilegraph_runtime_backends_llama_LlamaNative_nativeLoadModelFd(
 
 extern "C"
 JNIEXPORT void JNICALL
+Java_io_mobilegraph_runtime_backends_llama_LlamaNative_nativeClearKvCache(
+        JNIEnv *env, jobject thiz, jlong model_pointer) {
+
+    LlamaSession* session = reinterpret_cast<LlamaSession*>(model_pointer);
+    if (session && session->ctx) {
+        LOGI("Clearing KV cache memory");
+        llama_memory_t mem = llama_get_memory(session->ctx);
+        if (mem) {
+            llama_memory_clear(mem, true);
+        }
+    }
+}
+
+extern "C"
+JNIEXPORT void JNICALL
 Java_io_mobilegraph_runtime_backends_llama_LlamaNative_nativeUnloadModel(
         JNIEnv *env, jobject thiz, jlong model_pointer) {
 

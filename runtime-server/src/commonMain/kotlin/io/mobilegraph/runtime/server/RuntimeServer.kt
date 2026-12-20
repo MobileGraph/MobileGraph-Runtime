@@ -159,6 +159,7 @@ public class RuntimeServer(
             configureChatCompletionRoutes(generationService, requestQueue, metricsCollector)
             configureEmbeddingRoutes(embeddingService)
             configureModelRoutes(modelService)
+            configureSessionRoutes(sessionManager)
             configureHealthRoutes(healthService)
         }
     }
