@@ -312,8 +312,23 @@ class MainActivity : Activity() {
             setOnClickListener { fetchDiscoveredModelsFromApi() }
         }
 
+        val hfStoreButton = Button(this).apply {
+            text = "🤗 Store"
+            textSize = 11f
+            setTextColor(Color.parseColor("#FF9500"))
+            background = createCardBackground(Color.parseColor("#FFF4E5"), dp(6))
+            val params = LinearLayout.LayoutParams(dp(75), dp(36)).apply {
+                setMargins(dp(6), 0, 0, 0)
+            }
+            layoutParams = params
+            setOnClickListener {
+                startActivity(Intent(this@MainActivity, HFDownloadActivity::class.java))
+            }
+        }
+
         spinnerRow.addView(modelSpinner)
         spinnerRow.addView(refreshButton)
+        spinnerRow.addView(hfStoreButton)
 
         // Path Input & Load Row
         val loaderRow = LinearLayout(this).apply {
