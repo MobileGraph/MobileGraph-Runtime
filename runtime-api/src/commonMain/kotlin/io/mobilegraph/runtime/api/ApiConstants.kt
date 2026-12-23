@@ -25,6 +25,9 @@ public object ApiConstants {
     /** Session detail endpoint (use with session ID). */
     public const val SESSION_DETAIL: String = "$API_PREFIX/sessions/{session_id}"
 
+    /** Benchmark performance report endpoint. */
+    public const val BENCHMARK: String = "$API_PREFIX/benchmark"
+
     /** Health endpoint. */
     public const val HEALTH: String = "/health"
 

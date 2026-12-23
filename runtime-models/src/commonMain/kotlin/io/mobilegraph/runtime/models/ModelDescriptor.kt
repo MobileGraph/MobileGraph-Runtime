@@ -25,4 +25,10 @@ public data class ModelDescriptor(
     val quantization: String? = "Q4_K_M",
     /** Optional human-readable name. */
     val displayName: String? = null,
+    /** Maximum context length in tokens (extracted from GGUF header). */
+    val contextLength: Int? = null,
+    /** Embedding vector dimension size (extracted from GGUF header). */
+    val embeddingLength: Int? = null,
+    /** Model architecture name (e.g. "llama", "qwen2", "gemma2"). */
+    val architecture: String? = null,
 )

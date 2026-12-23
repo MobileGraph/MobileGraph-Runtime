@@ -23,6 +23,9 @@ kotlin {
                     allHeaders(file("$nativeModulePath/include"))
                     allHeaders(file("$nativeModulePath/ggml/include"))
                 }
+
+                compilerOpts("-framework", "Metal", "-framework", "MetalPerformanceShaders", "-framework", "Foundation")
+                linkerOpts("-framework", "Metal", "-framework", "MetalPerformanceShaders", "-framework", "Foundation")
             }
         }
     }

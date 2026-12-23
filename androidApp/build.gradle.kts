@@ -14,6 +14,7 @@ dependencies {
     implementation(projects.runtimeServer)
     implementation(projects.runtimeBackends.runtimeBackendMock)
     implementation(projects.runtimeBackends.runtimeBackendLlama)
+    implementation(projects.runtimeBackends.runtimeBackendLitert)
 
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.activity)

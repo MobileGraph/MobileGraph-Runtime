@@ -289,7 +289,7 @@ class MainActivity : Activity() {
         }
 
         modelSpinner = Spinner(this).apply {
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                     if (position in discoveredModels.indices) {
@@ -299,16 +299,23 @@ class MainActivity : Activity() {
                 override fun onNothingSelected(parent: AdapterView<*>?) {}
             }
         }
+        spinnerRow.addView(modelSpinner)
+
+        // Toolbar Buttons Row
+        val toolbarButtonsRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 0, 0, dp(8))
+        }
 
         refreshButton = Button(this).apply {
-            text = "🔄 Auto-Scan"
+            text = "🔄 Scan"
             textSize = 11f
             setTextColor(Color.parseColor("#007AFF"))
             background = createCardBackground(Color.parseColor("#E5F1FF"), dp(6))
-            val params = LinearLayout.LayoutParams(dp(95), dp(36)).apply {
-                setMargins(dp(6), 0, 0, 0)
+            layoutParams = LinearLayout.LayoutParams(0, dp(36), 1f).apply {
+                setMargins(0, 0, dp(4), 0)
             }
-            layoutParams = params
             setOnClickListener { fetchDiscoveredModelsFromApi() }
         }
 
@@ -317,66 +324,97 @@ class MainActivity : Activity() {
             textSize = 11f
             setTextColor(Color.parseColor("#FF9500"))
             background = createCardBackground(Color.parseColor("#FFF4E5"), dp(6))
-            val params = LinearLayout.LayoutParams(dp(75), dp(36)).apply {
-                setMargins(dp(6), 0, 0, 0)
+            layoutParams = LinearLayout.LayoutParams(0, dp(36), 1f).apply {
+                setMargins(dp(2), 0, dp(2), 0)
             }
-            layoutParams = params
             setOnClickListener {
                 startActivity(Intent(this@MainActivity, HFDownloadActivity::class.java))
             }
         }
 
-        spinnerRow.addView(modelSpinner)
-        spinnerRow.addView(refreshButton)
-        spinnerRow.addView(hfStoreButton)
+        val mediaPipeDemoButton = Button(this).apply {
+            text = "🔴 LiteRT-LM"
+            textSize = 11f
+            setTextColor(Color.parseColor("#FF3B30"))
+            background = createCardBackground(Color.parseColor("#FFE5E5"), dp(6))
+            layoutParams = LinearLayout.LayoutParams(0, dp(36), 1f).apply {
+                setMargins(dp(2), 0, dp(2), 0)
+            }
+            setOnClickListener {
+                startActivity(Intent(this@MainActivity, LiteRtDemoActivity::class.java))
+            }
+        }
 
-        // Path Input & Load Row
-        val loaderRow = LinearLayout(this).apply {
+        val benchmarkButton = Button(this).apply {
+            text = "⚡ Bench"
+            textSize = 11f
+            setTextColor(Color.parseColor("#34C759"))
+            background = createCardBackground(Color.parseColor("#EAF9EC"), dp(6))
+            layoutParams = LinearLayout.LayoutParams(0, dp(36), 1f).apply {
+                setMargins(dp(4), 0, 0, 0)
+            }
+            setOnClickListener { onBenchmarkClicked() }
+        }
+
+        toolbarButtonsRow.addView(refreshButton)
+        toolbarButtonsRow.addView(hfStoreButton)
+        toolbarButtonsRow.addView(mediaPipeDemoButton)
+        toolbarButtonsRow.addView(benchmarkButton)
+
+        // Path Input Row
+        val pathInputRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 0, 0, dp(6))
+        }
+
+        pathInput = EditText(this).apply {
+            hint = "Path to .gguf file..."
+            textSize = 12f
+            setPadding(dp(10), dp(8), dp(10), dp(8))
+            background = createCardBackground(Color.parseColor("#F0F0F2"), dp(8))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
+
+        pathInputRow.addView(pathInput)
+
+        // Loader Action Row
+        val loaderActionRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
 
-        pathInput = EditText(this).apply {
-            hint = "Path to .gguf file"
-            textSize = 12f
-            setPadding(dp(8), dp(8), dp(8), dp(8))
-            background = createCardBackground(Color.parseColor("#F0F0F2"), dp(8))
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        }
-
         loadButton = Button(this).apply {
-            text = "Load Model"
-            textSize = 11f
+            text = "🚀 Load Model"
+            textSize = 12f
+            setTypeface(null, Typeface.BOLD)
             setTextColor(Color.WHITE)
             background = createCardBackground(Color.parseColor("#007AFF"), dp(8))
-            val params = LinearLayout.LayoutParams(dp(95), dp(38)).apply {
-                setMargins(dp(6), 0, 0, 0)
+            layoutParams = LinearLayout.LayoutParams(0, dp(38), 2f).apply {
+                setMargins(0, 0, dp(6), 0)
             }
-            layoutParams = params
             setOnClickListener { onLoadModelClicked() }
         }
 
         val clearSessionButton = Button(this).apply {
             text = "🧹 Reset"
-            textSize = 11f
+            textSize = 12f
             setTextColor(Color.parseColor("#FF3B30"))
             background = createCardBackground(Color.parseColor("#FFE5E5"), dp(8))
-            val params = LinearLayout.LayoutParams(dp(75), dp(38)).apply {
-                setMargins(dp(6), 0, 0, 0)
-            }
-            layoutParams = params
+            layoutParams = LinearLayout.LayoutParams(0, dp(38), 1f)
             setOnClickListener { onResetSessionClicked() }
         }
 
-        loaderRow.addView(pathInput)
-        loaderRow.addView(loadButton)
-        loaderRow.addView(clearSessionButton)
+        loaderActionRow.addView(loadButton)
+        loaderActionRow.addView(clearSessionButton)
 
         headerCard.addView(titleText)
         headerCard.addView(statusText)
         headerCard.addView(metricsText)
         headerCard.addView(spinnerRow)
-        headerCard.addView(loaderRow)
+        headerCard.addView(toolbarButtonsRow)
+        headerCard.addView(pathInputRow)
+        headerCard.addView(loaderActionRow)
 
         // Chat History ScrollView
         chatScrollView = ScrollView(this).apply {
@@ -538,6 +576,53 @@ class MainActivity : Activity() {
                 loadButton.isEnabled = true
             }
         }
+    }
+
+    private fun onBenchmarkClicked() {
+        if (isGenerating) return
+        isGenerating = true
+
+        val statusBubble = addMessageBubble("System", "⚡ Running automated 128-token benchmark on $activeModelId...", false)
+
+        scope.launch {
+            val report = withContext(Dispatchers.IO) {
+                fetchBenchmarkReport(8080)
+            }
+
+            if (report != null) {
+                val ttft = report.optLong("ttft_ms", 0L)
+                val tps = report.optDouble("tps", 0.0)
+                val totalTokens = report.optInt("total_tokens", 0)
+                val durationMs = report.optLong("duration_ms", 0L)
+                val ramMb = String.format(Locale.US, "%.1f", report.optDouble("peak_memory_mb", 0.0))
+                val backend = report.optString("backend_name", "llama.cpp")
+                val accel = report.optString("accelerator", "Vulkan GPU")
+
+                updateMetrics(ttftMs = ttft, tps = tps, tokens = totalTokens)
+                statusBubble.text = "📊 Benchmark Report Complete!\nModel: $activeModelId\nBackend: $backend ($accel)\nTTFT Latency: $ttft ms\nSpeed: ${String.format(Locale.US, "%.1f", tps)} tokens/sec\nPeak RAM: $ramMb MB\nTotal Time: $durationMs ms ($totalTokens tokens)"
+            } else {
+                statusBubble.text = "❌ Benchmark failed or server not ready."
+            }
+
+            isGenerating = false
+        }
+    }
+
+    private fun fetchBenchmarkReport(port: Int): JSONObject? = try {
+        val url = URL("http://127.0.0.1:$port/v1/benchmark")
+        val conn = url.openConnection() as HttpURLConnection
+        conn.requestMethod = "GET"
+        conn.connectTimeout = 5000
+        conn.readTimeout = 60000
+
+        if (conn.responseCode == 200) {
+            val jsonStr = conn.inputStream.bufferedReader().readText()
+            JSONObject(jsonStr)
+        } else {
+            null
+        }
+    } catch (e: Exception) {
+        null
     }
 
     private fun onSendClicked() {

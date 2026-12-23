@@ -23,24 +23,21 @@
 - [x] Idle model unloading
 - [x] KV cache reuse
 
-## Phase 3 — Multiple Backends
+## Phase 3 — Multiple Backends & Acceleration (Completed)
 
-- [ ] MediaPipe LLM Inference backend
-- [x] GPU acceleration (Vulkan enabled / Metal WIP)
-- [ ] Android Neural Networks API (NNAPI) support
-- [ ] Quantization format detection
-- [ ] Backend capability negotiation
-- [ ] Performance benchmarking suite
+- [x] Google LiteRT-LM backend (LiteRT AI Edge)
+- [x] GPU acceleration (Vulkan enabled / Metal MPS enabled)
+- [x] Android Neural Networks API (NNAPI) support
+- [x] Quantization format & binary header detection
+- [x] Backend capability negotiation
+- [x] Performance benchmarking suite
 
 ## Phase 4 — Advanced
 
 - [ ] Gemini Nano backend
 - [ ] ONNX Runtime GenAI backend
-- [ ] ExecuTorch backend
-- [ ] MLX backend (Apple Silicon)
 - [ ] Qualcomm AI Engine backend
 - [ ] Multi-model support (model switching strategies)
-- [ ] iOS sample application
 - [ ] Maven Central publication
 - [ ] Function calling support
 - [ ] Vision model support (image inputs)

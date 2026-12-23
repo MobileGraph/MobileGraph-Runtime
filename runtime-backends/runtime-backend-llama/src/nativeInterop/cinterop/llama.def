@@ -1,3 +1,5 @@
-headers = llama.h
+headers = llama.h ggml-metal.h
 package = io.mobilegraph.runtime.backends.llama.native
-headerFilter = llama.h
+headerFilter = llama.h ggml-metal.h
+compilerOpts = -DGGML_USE_METAL -std=c11
+linkerOpts = -framework Metal -framework MetalPerformanceShaders -framework Foundation -framework CoreGraphics

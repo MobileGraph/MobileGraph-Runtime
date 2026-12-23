@@ -3,6 +3,7 @@ package io.mobilegraph.runtime.server
 import io.ktor.server.cio.*
 import io.ktor.server.engine.*
 import io.mobilegraph.runtime.backends.BackendConfig
+import io.mobilegraph.runtime.backends.BackendNegotiator
 import io.mobilegraph.runtime.backends.BackendRegistry
 import io.mobilegraph.runtime.backends.InferenceBackend
 import io.mobilegraph.runtime.common.ByteSize
@@ -18,6 +19,7 @@ import io.mobilegraph.runtime.core.service.GenerationService
 import io.mobilegraph.runtime.core.service.MemoryManager
 import io.mobilegraph.runtime.core.service.MetricsCollector
 import io.mobilegraph.runtime.core.service.ModelService
+import io.mobilegraph.runtime.core.service.PerformanceBenchmarker
 import io.mobilegraph.runtime.core.service.RequestQueue
 import io.mobilegraph.runtime.core.service.RuntimeManager
 import io.mobilegraph.runtime.core.service.SessionManager
@@ -37,6 +39,7 @@ import io.mobilegraph.runtime.server.impl.DefaultModelService
 import io.mobilegraph.runtime.server.impl.DefaultRequestQueue
 import io.mobilegraph.runtime.server.impl.DefaultRuntimeManager
 import io.mobilegraph.runtime.server.impl.DefaultSessionManager
+import io.mobilegraph.runtime.server.routes.configureBenchmarkRoutes
 import io.mobilegraph.runtime.server.routes.configureChatCompletionRoutes
 import io.mobilegraph.runtime.server.routes.configureEmbeddingRoutes
 import io.mobilegraph.runtime.server.routes.configureHealthRoutes
@@ -63,6 +66,7 @@ public class RuntimeServer(
     // --- Subsystems ---
     private val backendRegistry = BackendRegistry()
     private var activeBackend: InferenceBackend? = null
+    private var currentRequestedBackendName: String? = null
     private val modelRepository: ModelRepository = FileSystemModelRepository()
     private val memoryManager: MemoryManager = DefaultMemoryManager(ByteSize(config.maxMemoryBytes))
 
@@ -81,7 +85,11 @@ public class RuntimeServer(
                     )
                 }
 
-                val backend = backendRegistry.create("llama")
+                val targetBackendName = currentRequestedBackendName
+                    ?: if (backendRegistry.hasBackend("llama")) "llama" else (backendRegistry.availableBackends().firstOrNull() ?: "llama")
+
+                logger.i("RuntimeServer") { "Instantiating backend '$targetBackendName' for model ${descriptor.id}" }
+                val backend = backendRegistry.create(targetBackendName)
                 backend.loadModel(
                     modelPath = descriptor.path,
                     config = BackendConfig(
@@ -94,8 +102,12 @@ public class RuntimeServer(
                     memoryManager.recordAllocation(modelSize)
                 }
                 RuntimeResult.success(Unit)
+            } catch (e: RuntimeException) {
+                RuntimeResult.failure(e)
             } catch (e: Exception) {
                 RuntimeResult.failure(RuntimeException.InternalError(e))
+            } finally {
+                currentRequestedBackendName = null
             }
         },
         onUnloadModel = { descriptor ->
@@ -135,12 +147,20 @@ public class RuntimeServer(
         logger = logger,
     )
 
+    private val backendNegotiator = BackendNegotiator(backendRegistry)
+
     private val healthService = DefaultHealthService(
         runtimeManager = runtimeManager,
         sessionManager = sessionManager,
         clock = clock,
         activeModelProvider = { modelManager.activeModel()?.id },
         queueDepthProvider = { requestQueue.queueDepth() },
+    )
+
+    private val benchmarker = PerformanceBenchmarker(
+        generationService = generationService,
+        memoryManager = memoryManager,
+        modelService = modelService,
     )
 
     /**
@@ -183,15 +203,24 @@ public class RuntimeServer(
     }
 
     /**
-     * Loads a model by ID and makes it available for inference.
+     * Loads a model by ID, automatically negotiating the backend if not specified.
      */
-    public suspend fun loadModel(modelId: String, backendName: String) {
+    public suspend fun loadModel(modelId: String, backendName: String? = null) {
         val descriptor = modelRepository.findModel(modelId)
             ?: throw RuntimeException.ModelNotFound(modelId)
 
+        val selectedBackend = if (!backendName.isNullOrBlank()) {
+            backendName
+        } else {
+            val negotiation = backendNegotiator.negotiate(descriptor)
+            logger.i(TAG) { "Negotiated backend '${negotiation.backendName}' for model $modelId (Confidence: ${(negotiation.confidence * 100).toInt()}%, Reason: ${negotiation.reason})" }
+            negotiation.backendName
+        }
+
+        currentRequestedBackendName = selectedBackend
         modelManager.loadModel(descriptor).getOrThrow()
 
-        logger.i(TAG) { "Model loaded: $modelId (backend: $backendName)" }
+        logger.i(TAG) { "Model loaded: $modelId (backend: $selectedBackend)" }
     }
 
     private fun configureServer(application: io.ktor.server.application.Application) {
@@ -201,6 +230,7 @@ public class RuntimeServer(
             configureEmbeddingRoutes(embeddingService)
             configureModelRoutes(modelService)
             configureSessionRoutes(sessionManager)
+            configureBenchmarkRoutes(benchmarker)
             configureHealthRoutes(healthService)
         }
     }

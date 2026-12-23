@@ -46,9 +46,28 @@ public data class BackendConfig(
      * This is critical for mobile stability; disabling it will likely cause the app to crash.
      */
     val useMmap: Boolean = true,
+    /** Whether to enable dedicated NPU (Neural Processing Unit) acceleration. */
+    val useNpu: Boolean = false,
+    /** NPU delegate type (NNAPI, QUALCOMM_QNN, MTK_NEURO). */
+    val npuDelegate: NpuDelegateType = NpuDelegateType.NNAPI,
     /**
      * A "special requests" box for settings unique to specific AI engines (like llama.cpp).
      * These key-value pairs are passed directly to the backend and ignored if not supported.
      */
     val extras: Map<String, String> = emptyMap(),
 )
+
+/**
+ * Types of mobile NPU acceleration delegates.
+ */
+@Serializable
+public enum class NpuDelegateType {
+    /** Standard Android Neural Networks API delegate. */
+    NNAPI,
+
+    /** Qualcomm Neural Processing SDK delegate for Snapdragon Hexagon. */
+    QUALCOMM_QNN,
+
+    /** MediaTek NeuroPilot delegate. */
+    MTK_NEURO,
+}

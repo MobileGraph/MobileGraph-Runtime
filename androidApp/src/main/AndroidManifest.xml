@@ -27,6 +27,10 @@
             android:name="io.mobilegraph.runtime.demo.HFDownloadActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="io.mobilegraph.runtime.demo.LiteRtDemoActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 
 </manifest>
